@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, TouchableOpacity, View } from 'react-native';
+import { Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, TouchableOpacity, View } from 'react-native';
 import { AppText, BrandLogo, Card, PrimaryButton, SecondaryButton } from '../components/UI';
-import { COLORS, RADIUS, SPACING } from '../constants/theme';
+import { COLORS, RADIUS, SHADOWS } from '../constants/theme';
 
 export function SplashScreen({ onFinish }) {
   useEffect(() => {
@@ -21,55 +21,54 @@ export function SplashScreen({ onFinish }) {
   );
 }
 
-const SLIDES = [
-  {
-    title: 'Find Verified Doctors Fast',
-    body: 'Search top specialists by symptoms, clinic proximity, experience, and real patient ratings.',
-    tag: 'DISCOVERY',
-  },
-  {
-    title: 'Instant Slot Booking',
-    body: 'Pick your preferred date, consultation mode, and time slot in four effortless steps.',
-    tag: 'BOOKING',
-  },
-  {
-    title: 'Family & Digital Records',
-    body: 'Manage appointments and digital prescriptions for your entire family in one secure place.',
-    tag: 'FAMILY CARE',
-  },
-];
-
 export function OnboardingScreen({ onDone }) {
-  const [index, setIndex] = useState(0);
-  const slide = SLIDES[index];
-
   return (
-    <View style={styles.container}>
+    <ScrollView contentContainerStyle={styles.welcomeScroll} style={styles.welcomeContainer} showsVerticalScrollIndicator={false}>
       <View style={styles.skipRow}>
-        <BrandLogo size={36} />
-        <TouchableOpacity onPress={onDone}>
+        <BrandLogo size={38} />
+        <TouchableOpacity onPress={onDone} style={styles.skipPill}>
           <AppText style={styles.skipText}>Skip</AppText>
         </TouchableOpacity>
       </View>
-      <View style={styles.onboardBody}>
-        <View style={styles.onboardBadge}>
-          <AppText style={styles.onboardBadgeText}>{slide.tag}</AppText>
+
+      <View style={styles.welcomeHero}>
+        <View style={{ flex: 1, paddingRight: 8 }}>
+          <AppText style={styles.welcomeTitle}>Your Health{'\n'}Our Priority</AppText>
+          <AppText style={styles.welcomeDesc}>Advanced healthcare for a better and healthier you.</AppText>
+          <PrimaryButton label="Get Started →" onPress={onDone} style={{ marginTop: 18, alignSelf: 'flex-start', paddingHorizontal: 22 }} />
         </View>
-        <AppText style={styles.onboardTitle}>{slide.title}</AppText>
-        <AppText style={styles.onboardDesc}>{slide.body}</AppText>
-        <View style={styles.dots}>
-          {SLIDES.map((_, i) => (
-            <View key={i} style={[styles.dot, i === index && styles.dotActive]} />
-          ))}
+        <Image source={require('../../assets/hero-doctor.jpg')} style={styles.welcomeImg} resizeMode="cover" />
+      </View>
+
+      <Card style={styles.trustedCard}>
+        <View>
+          <AppText style={styles.trustedLbl}>Trusted by</AppText>
+          <AppText style={styles.trustedVal}>2M+ Users</AppText>
         </View>
+        <View style={styles.avatarStack}>
+          <Image source={require('../../assets/doctor-rajesh.jpg')} style={styles.stackImg} />
+          <Image source={require('../../assets/doctor-priya.jpg')} style={[styles.stackImg, { marginLeft: -10 }]} />
+          <View style={[styles.stackPlus, { marginLeft: -10 }]}>
+            <AppText style={{ color: '#FFFFFF', fontWeight: '800', fontSize: 13 }}>+</AppText>
+          </View>
+        </View>
+      </Card>
+
+      <View style={styles.featureRow}>
+        {[
+          { icon: '🩺', label: 'Find Doctors', bg: COLORS.tealSoft },
+          { icon: '📅', label: 'Book\nAppointment', bg: COLORS.skySoft },
+          { icon: '💬', label: '24/7\nSupport', bg: COLORS.indigoSoft },
+        ].map((f) => (
+          <Card key={f.label} style={styles.featureCard} onPress={onDone}>
+            <View style={[styles.featureIcon, { backgroundColor: f.bg }]}>
+              <AppText style={{ fontSize: 20 }}>{f.icon}</AppText>
+            </View>
+            <AppText style={styles.featureLabel}>{f.label}</AppText>
+          </Card>
+        ))}
       </View>
-      <View style={styles.onboardActions}>
-        <PrimaryButton
-          label={index === SLIDES.length - 1 ? 'Get Started' : 'Continue'}
-          onPress={() => (index === SLIDES.length - 1 ? onDone() : setIndex(index + 1))}
-        />
-      </View>
-    </View>
+    </ScrollView>
   );
 }
 
@@ -204,17 +203,25 @@ const styles = StyleSheet.create({
   splashSub: { fontSize: 13, color: COLORS.textSecondary, marginTop: 6 },
   splashFoot: { fontSize: 11, fontWeight: '700', color: COLORS.teal, letterSpacing: 1.4 },
   container: { flex: 1, backgroundColor: COLORS.background },
-  skipRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 22, paddingTop: 20 },
-  skipText: { color: COLORS.primary, fontSize: 14, fontWeight: '700' },
-  onboardBody: { flex: 1, justifyContent: 'center', paddingHorizontal: 26 },
-  onboardBadge: { alignSelf: 'flex-start', backgroundColor: COLORS.tealSoft, paddingHorizontal: 12, paddingVertical: 5, borderRadius: RADIUS.full, marginBottom: 16 },
-  onboardBadgeText: { color: COLORS.teal, fontSize: 11, fontWeight: '800', letterSpacing: 1 },
-  onboardTitle: { fontSize: 28, fontWeight: '800', color: COLORS.navy, lineHeight: 34, letterSpacing: -0.6 },
-  onboardDesc: { fontSize: 15, color: COLORS.textSecondary, lineHeight: 22, marginTop: 12 },
-  dots: { flexDirection: 'row', gap: 8, marginTop: 28 },
-  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: COLORS.border },
-  dotActive: { width: 24, backgroundColor: COLORS.primary },
-  onboardActions: { paddingHorizontal: 24, paddingBottom: 34 },
+  welcomeContainer: { flex: 1, backgroundColor: '#EAF7F5' },
+  welcomeScroll: { paddingBottom: 32 },
+  skipRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 22, paddingTop: 18 },
+  skipPill: { backgroundColor: '#FFFFFF', paddingHorizontal: 14, paddingVertical: 6, borderRadius: RADIUS.full, ...SHADOWS.sm },
+  skipText: { color: COLORS.primary, fontSize: 13, fontWeight: '700' },
+  welcomeHero: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 22, paddingTop: 26, paddingBottom: 20 },
+  welcomeTitle: { fontSize: 28, fontWeight: '800', color: COLORS.navy, lineHeight: 34, letterSpacing: -0.6 },
+  welcomeDesc: { fontSize: 13, color: COLORS.textSecondary, lineHeight: 19, marginTop: 10 },
+  welcomeImg: { width: 136, height: 188, borderRadius: 24, borderWidth: 3, borderColor: '#FFFFFF', ...SHADOWS.card },
+  trustedCard: { marginHorizontal: 20, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 14 },
+  trustedLbl: { fontSize: 11, color: COLORS.textSecondary, fontWeight: '600' },
+  trustedVal: { fontSize: 18, fontWeight: '800', color: COLORS.navy, marginTop: 2 },
+  avatarStack: { flexDirection: 'row', alignItems: 'center' },
+  stackImg: { width: 34, height: 34, borderRadius: 17, borderWidth: 2, borderColor: '#FFFFFF' },
+  stackPlus: { width: 34, height: 34, borderRadius: 17, backgroundColor: COLORS.primary, borderWidth: 2, borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
+  featureRow: { flexDirection: 'row', gap: 10, paddingHorizontal: 20, marginTop: 14 },
+  featureCard: { flex: 1, alignItems: 'center', paddingVertical: 16, paddingHorizontal: 8 },
+  featureIcon: { width: 42, height: 42, borderRadius: 14, alignItems: 'center', justifyContent: 'center', marginBottom: 8 },
+  featureLabel: { fontSize: 11, fontWeight: '700', color: COLORS.navy, textAlign: 'center', lineHeight: 15 },
   authScroll: { padding: 22, paddingTop: 36 },
   authBrand: { marginBottom: 22 },
   authTitle: { fontSize: 24, fontWeight: '800', color: COLORS.navy, marginTop: 14, letterSpacing: -0.5 },

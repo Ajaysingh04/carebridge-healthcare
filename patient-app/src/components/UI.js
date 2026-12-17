@@ -184,21 +184,19 @@ export const DoctorCard = ({ doctor, onPress }) => (
     </View>
 
     <View style={styles.docInfo}>
-      <View style={styles.docTopRow}>
-        <AppText style={styles.docName} numberOfLines={1}>{doctor.name}</AppText>
-        <AppText style={styles.docFee}>₹{doctor.fee}</AppText>
+      <AppText style={styles.docName} numberOfLines={1}>{doctor.name}</AppText>
+      <AppText style={styles.docSub} numberOfLines={1}>{doctor.specialty}</AppText>
+      <View style={styles.docMetaRow}>
+        <AppText style={styles.docStar}>★ {doctor.rating}</AppText>
+        <AppText style={styles.docReviews}>({doctor.reviewsCount >= 1000 ? `${(doctor.reviewsCount / 1000).toFixed(1)}k` : doctor.reviewsCount} reviews)</AppText>
       </View>
-      <AppText style={styles.docSub} numberOfLines={1}>
-        {doctor.specialty} · {doctor.experience.replace(' Exp.', '')}
-      </AppText>
-      <View style={styles.docBottomRow}>
-        <View style={styles.availRow}>
-          <View style={styles.availDot} />
-          <AppText style={styles.availText}>{doctor.availability}</AppText>
-        </View>
-        <View style={styles.ratingRow}>
-          <AppText style={styles.docStar}>★ {doctor.rating}</AppText>
-        </View>
+      <AppText style={styles.docExp}>{doctor.experience} · ₹{doctor.fee}</AppText>
+    </View>
+
+    <View style={styles.docActionCol}>
+      <View style={styles.docCircleBtn}><AppText style={styles.docCircleTxt}>📅</AppText></View>
+      <View style={[styles.docCircleBtn, { backgroundColor: COLORS.primary }]}>
+        <AppText style={[styles.docCircleTxt, { color: '#FFFFFF' }]}>→</AppText>
       </View>
     </View>
   </Card>
@@ -310,16 +308,15 @@ const styles = StyleSheet.create({
   onlineDot: { position: 'absolute', width: 12, height: 12, borderRadius: 6, backgroundColor: COLORS.mint, borderWidth: 2, borderColor: '#FFFFFF', right: 0, bottom: 0 },
   docInitials: { fontSize: 17, fontWeight: '800' },
   docInfo: { flex: 1, marginLeft: 13 },
-  docTopRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  docName: { fontSize: 15, fontWeight: '800', color: COLORS.navy, flex: 1 },
-  docFee: { fontSize: 15, fontWeight: '800', color: COLORS.navy },
+  docName: { fontSize: 15, fontWeight: '800', color: COLORS.navy },
   docSub: { fontSize: 12, color: COLORS.textSecondary, marginTop: 2 },
-  docBottomRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 6 },
-  availRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  availDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: COLORS.mint },
-  availText: { fontSize: 11, fontWeight: '700', color: COLORS.mint },
-  ratingRow: { backgroundColor: COLORS.amberSoft, paddingHorizontal: 8, paddingVertical: 2, borderRadius: RADIUS.full },
-  docStar: { fontSize: 11, fontWeight: '800', color: '#B45309' },
+  docMetaRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4 },
+  docStar: { fontSize: 11, fontWeight: '800', color: COLORS.amber },
+  docReviews: { fontSize: 11, color: COLORS.textSecondary },
+  docExp: { fontSize: 11, fontWeight: '700', color: COLORS.primary, marginTop: 3 },
+  docActionCol: { gap: 6, marginLeft: 8 },
+  docCircleBtn: { width: 32, height: 32, borderRadius: 16, backgroundColor: COLORS.primarySoft, alignItems: 'center', justifyContent: 'center' },
+  docCircleTxt: { fontSize: 13, fontWeight: '800', color: COLORS.primary },
   emptyCard: { alignItems: 'center', paddingVertical: 28 },
   emptyIcon: { fontSize: 34, marginBottom: 8 },
   emptyTitle: { fontSize: 16, fontWeight: '800', color: COLORS.navy },

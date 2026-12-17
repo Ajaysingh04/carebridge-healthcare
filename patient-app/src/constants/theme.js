@@ -1,37 +1,37 @@
 export const COLORS = {
-  // Vibrant Multi-Color Healthcare Palette
-  primary: '#0F3460',      // Deep Navy Blue (Headers, selected dates, confirm CTA)
-  primaryBlue: '#155EEF',  // Royal Blue
-  primarySoft: '#EAF2FF',
+  // Soft Mint-Teal + Coral-Cream Healthcare Palette
+  primary: '#0D9488',      // Medical Teal (Primary buttons, active tabs, selected date/slot)
+  primaryDark: '#0F766E',
+  primaryBlue: '#155EEF',
+  primarySoft: '#E6F7F5',
 
-  coral: '#E93B6B',        // Vibrant Coral Pink (Book CTA, Lab promo, selected slot)
-  coralDark: '#C82353',
-  coralSoft: '#FCE7F3',
-
-  sky: '#0EA5E9',          // Sky Blue
-  skySoft: '#E0F2FE',
-
-  teal: '#0D9488',         // Medical Teal
+  teal: '#0D9488',
   tealSoft: '#E6F7F5',
 
-  mint: '#16A34A',         // Fresh Mint Green (Available today, Confirmed check, Lab icon)
-  mintSoft: '#DCFCE7',
+  coral: '#F0655B',        // Warm Coral (Heart accent, alerts, highlights)
+  coralSoft: '#FFF0EE',
 
-  amber: '#F59E0B',        // Warm Amber (Hospital, Ratings, Go Premium)
-  amberSoft: '#FEF3C7',
+  sky: '#0EA5E9',
+  skySoft: '#E0F2FE',
 
-  indigo: '#6366F1',       // Soft Indigo
+  indigo: '#6366F1',
   indigoSoft: '#EEF2FF',
 
-  navy: '#172B4D',         // Primary Ink
-  background: '#F6F8FC',
+  amber: '#F59E0B',
+  amberSoft: '#FEF3C7',
+
+  mint: '#16A34A',
+  mintSoft: '#DCFCE7',
+
+  navy: '#172B4D',
+  background: '#F6FAF9',   // Soft warm-mint off-white
   card: '#FFFFFF',
-  surfaceMuted: '#F8FAFC',
+  surfaceMuted: '#F2F7F6',
   textPrimary: '#172B4D',
   textSecondary: '#64748B',
   textMuted: '#94A3B8',
-  border: '#E2E8F0',
-  borderLight: '#EEF2F7',
+  border: '#E2ECEA',
+  borderLight: '#EDF4F2',
 
   success: '#16A34A',
   successSoft: '#DCFCE7',
@@ -60,39 +60,39 @@ export const SPACING = {
 
 export const SHADOWS = {
   sm: {
-    shadowColor: '#172B4D',
-    shadowOpacity: 0.06,
+    shadowColor: '#0F3D39',
+    shadowOpacity: 0.05,
     shadowRadius: 8,
     shadowOffset: { width: 0, height: 3 },
     elevation: 2,
   },
   card: {
-    shadowColor: '#172B4D',
-    shadowOpacity: 0.09,
+    shadowColor: '#0F3D39',
+    shadowOpacity: 0.08,
     shadowRadius: 16,
     shadowOffset: { width: 0, height: 6 },
     elevation: 4,
   },
   lg: {
-    shadowColor: '#172B4D',
+    shadowColor: '#0F3D39',
     shadowOpacity: 0.14,
     shadowRadius: 24,
     shadowOffset: { width: 0, height: 10 },
     elevation: 8,
   },
   primary: {
-    shadowColor: '#0F3460',
+    shadowColor: '#0D9488',
     shadowOpacity: 0.28,
     shadowRadius: 14,
     shadowOffset: { width: 0, height: 6 },
     elevation: 6,
   },
   coral: {
-    shadowColor: '#E93B6B',
-    shadowOpacity: 0.3,
-    shadowRadius: 14,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 6,
+    shadowColor: '#F0655B',
+    shadowOpacity: 0.26,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 5 },
+    elevation: 5,
   },
 };
 

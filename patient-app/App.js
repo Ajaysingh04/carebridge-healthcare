@@ -12,7 +12,7 @@ import {
   SAMPLE_REVIEWS,
 } from './src/data/mockData';
 import { OnboardingScreen, OtpLoginScreen, ProfileSetupScreen, SplashScreen } from './src/screens/AuthOnboardingScreens';
-import { DoctorSearchScreen, HomeScreen, LabTestsScreen, SpecialtyCategoriesScreen } from './src/screens/HomeExploreScreens';
+import { DoctorSearchScreen, HealthStatusScreen, HomeScreen, LabTestsScreen, SpecialtyCategoriesScreen } from './src/screens/HomeExploreScreens';
 import { clearSession, loadSession, saveSession } from './src/utils/sessionStorage';
 import {
   BookingConfirmationScreen,
@@ -27,6 +27,7 @@ import {
   AppointmentDetailsScreen,
   DigitalPrescriptionsScreen,
   FamilyMembersScreen,
+  MedicalRecordsScreen,
   MyAppointmentsScreen,
   NotificationsScreen,
   PrescriptionPdfViewerScreen,
@@ -37,9 +38,9 @@ import {
 
 const BOTTOM_TABS = [
   { key: 'Home', label: 'Home', icon: '⌂' },
-  { key: 'Explore', label: 'Explore', icon: '🔍' },
   { key: 'Appointments', label: 'Appointments', icon: '📅' },
-  { key: 'Family', label: 'Family', icon: '👨‍👩‍👧' },
+  { key: 'Explore', label: '', icon: '+', isFab: true },
+  { key: 'Records', label: 'Records', icon: '📋' },
   { key: 'Profile', label: 'Profile', icon: '👤' },
 ];
 
@@ -124,7 +125,7 @@ export default function App() {
   };
 
   const unreadCount = notifications.filter((n) => n.unread).length;
-  const showBottomBar = ['Home', 'Explore', 'Appointments', 'Family', 'Profile'].includes(screen);
+  const showBottomBar = ['Home', 'Appointments', 'Explore', 'Records', 'Profile'].includes(screen);
 
   const screenFade = useRef(new Animated.Value(1)).current;
   useEffect(() => {
@@ -191,14 +192,13 @@ export default function App() {
             onOpenNotifications={() => navigate('Notifications')}
             onOpenProfile={() => switchTab('Profile')}
             onOpenSearch={() => { setSearchSpecialty('All'); navigate('Explore'); }}
-            onOpenSpecialties={() => navigate('Specialties')}
-            onSelectSpecialty={(spec) => { setSearchSpecialty(spec); navigate('Explore'); }}
+            onOpenHealthStatus={() => navigate('HealthStatus')}
             onSelectDoctor={(doc) => { setSelectedDoctor(doc); navigate('DoctorProfile'); }}
             onOpenAppointments={() => switchTab('Appointments')}
             onOpenAppointmentDetail={(apt) => { setLatestAppointment(apt); navigate('AppointmentDetails'); }}
-            onOpenFamily={() => switchTab('Family')}
-            onOpenAiAssistant={() => navigate('AiAssistant')}
+            onOpenRecords={() => switchTab('Records')}
             onOpenLabTests={() => navigate('LabTests')}
+            onOpenAiAssistant={() => navigate('AiAssistant')}
             onChangeCity={() =>
               Alert.alert('Select City', 'Choose your city', [
                 { text: 'New Delhi', onPress: () => setProfile((p) => ({ ...p, city: 'New Delhi' })) },
@@ -215,6 +215,17 @@ export default function App() {
             initialSpecialty={searchSpecialty}
             onSelectDoctor={(doc) => { setSelectedDoctor(doc); navigate('DoctorProfile'); }}
             onBack={history.length ? goBack : undefined}
+          />
+        );
+      case 'HealthStatus':
+        return <HealthStatusScreen onBack={goBack} />;
+      case 'Records':
+        return (
+          <MedicalRecordsScreen
+            profile={profile}
+            onOpenPrescriptions={() => navigate('Prescriptions')}
+            onOpenLabTests={() => navigate('LabTests')}
+            onOpenHealthStatus={() => navigate('HealthStatus')}
           />
         );
       case 'LabTests':
@@ -299,7 +310,7 @@ export default function App() {
           />
         );
       case 'Family':
-        return <FamilyMembersScreen family={family} onAddMember={() => navigate('AddFamilyMember')} />;
+        return <FamilyMembersScreen family={family} onAddMember={() => navigate('AddFamilyMember')} onBack={goBack} />;
       case 'AddFamilyMember':
         return (
           <AddFamilyMemberScreen
@@ -366,6 +377,15 @@ export default function App() {
         <View style={styles.bottomNav}>
           {BOTTOM_TABS.map((item) => {
             const active = screen === item.key;
+            if (item.isFab) {
+              return (
+                <TouchableOpacity key={item.key} style={styles.fabWrap} onPress={() => switchTab(item.key)} activeOpacity={0.85}>
+                  <View style={styles.fabCircle}>
+                    <AppText style={styles.fabText}>+</AppText>
+                  </View>
+                </TouchableOpacity>
+              );
+            }
             return (
               <TouchableOpacity key={item.key} style={styles.navItem} onPress={() => switchTab(item.key)} activeOpacity={0.8}>
                 <View style={[styles.navPill, active && styles.navPillActive]}>
@@ -399,9 +419,12 @@ const styles = StyleSheet.create({
     ...SHADOWS.lg,
   },
   navItem: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 3 },
-  navPill: { paddingHorizontal: 14, paddingVertical: 4, borderRadius: RADIUS.full },
+  navPill: { paddingHorizontal: 12, paddingVertical: 4, borderRadius: RADIUS.full },
   navPillActive: { backgroundColor: COLORS.primarySoft },
   navIcon: { fontSize: 17, color: COLORS.textMuted },
   navLabel: { fontSize: 10, fontWeight: '600', color: COLORS.textMuted },
   navActive: { color: COLORS.primary, fontWeight: '800' },
+  fabWrap: { flex: 1, alignItems: 'center', justifyContent: 'center', marginTop: -22 },
+  fabCircle: { width: 52, height: 52, borderRadius: 26, backgroundColor: COLORS.primary, alignItems: 'center', justifyContent: 'center', borderWidth: 4, borderColor: '#FFFFFF', ...SHADOWS.primary },
+  fabText: { color: '#FFFFFF', fontSize: 26, fontWeight: '600', lineHeight: 28 },
 });

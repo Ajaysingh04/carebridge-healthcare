@@ -81,10 +81,10 @@ export function AppointmentDetailsScreen({ appointment, onCancel, onOpenPrescrip
   );
 }
 
-export function FamilyMembersScreen({ family, onAddMember }) {
+export function FamilyMembersScreen({ family, onAddMember, onBack }) {
   return (
     <View style={styles.flex}>
-      <ScreenHeader title="Family Members" subtitle="Book & manage care for loved ones" />
+      <ScreenHeader title="Family Members" subtitle="Book & manage care for loved ones" onBack={onBack} />
       <ScrollView contentContainerStyle={styles.scroll}>
         {family.map((member) => (
           <Card key={member.id} style={styles.itemCard}>
@@ -302,8 +302,56 @@ export function AiHealthAssistantScreen({ onRecommendSearch, onBack }) {
   );
 }
 
+export function MedicalRecordsScreen({ profile, onOpenPrescriptions, onOpenLabTests, onOpenHealthStatus }) {
+  const categories = [
+    { icon: '📄', title: 'Prescription', sub: 'Updated 10 Dec 2026', bg: COLORS.skySoft, onPress: onOpenPrescriptions },
+    { icon: '🧪', title: 'Lab Reports', sub: 'Updated 04 Dec 2026', bg: COLORS.indigoSoft, onPress: onOpenLabTests },
+    { icon: '🩻', title: 'X-Ray Reports', sub: 'Updated 22 Nov 2026', bg: COLORS.tealSoft, onPress: () => Alert.alert('X-Ray Reports', '2 radiology scans archived in your health vault.') },
+    { icon: '💉', title: 'Vaccination', sub: 'Updated 10 May 2026', bg: COLORS.amberSoft, onPress: () => Alert.alert('Vaccination', 'All routine immunizations are up to date.') },
+    { icon: '❤️', title: 'Health Summary', sub: 'Updated 17 Dec 2026', bg: COLORS.coralSoft, onPress: onOpenHealthStatus },
+  ];
+
+  return (
+    <View style={styles.flex}>
+      <ScreenHeader title="Medical Records" subtitle="Your digital health vault" />
+      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+        <Card style={styles.profileCard}>
+          <View style={styles.profileAvatar}>
+            <AppText style={styles.profileAvatarText}>{(profile.name || 'P').slice(0, 2).toUpperCase()}</AppText>
+          </View>
+          <View style={{ flex: 1, marginLeft: 14 }}>
+            <AppText style={styles.itemTitle}>{profile.name}</AppText>
+            <AppText style={styles.itemSub}>ID: PAT-8821 · Blood Group {profile.bloodGroup}</AppText>
+          </View>
+        </Card>
+
+        {categories.map((cat) => (
+          <Card key={cat.title} style={styles.menuCard} onPress={cat.onPress}>
+            <View style={[styles.recordIcon, { backgroundColor: cat.bg }]}>
+              <AppText style={{ fontSize: 18 }}>{cat.icon}</AppText>
+            </View>
+            <View style={{ flex: 1, marginLeft: 12 }}>
+              <AppText style={styles.itemTitle}>{cat.title}</AppText>
+              <AppText style={styles.itemMeta}>{cat.sub}</AppText>
+            </View>
+            <AppText style={{ color: COLORS.textMuted, fontSize: 18, fontWeight: '700' }}>›</AppText>
+          </Card>
+        ))}
+
+        <PrimaryButton
+          label="Add New Record  +"
+          onPress={() => Alert.alert('Upload Record', 'Document scanner & PDF upload will connect to backend storage.')}
+          style={{ marginTop: 8 }}
+        />
+      </ScrollView>
+    </View>
+  );
+}
+
 export function ProfileScreen({ profile, onNavigate, onLogout }) {
   const menu = [
+    { label: 'Family Members', sub: 'Manage care for loved ones', screen: 'Family' },
+    { label: 'Medical Records', sub: 'Prescriptions, lab & X-ray vault', screen: 'Records' },
     { label: 'Digital Prescriptions', sub: 'View & download Rx PDFs', screen: 'Prescriptions' },
     { label: 'Reviews & Ratings', sub: 'Your doctor feedback', screen: 'Reviews' },
     { label: 'Notifications', sub: 'Appointment & care alerts', screen: 'Notifications' },
@@ -397,6 +445,7 @@ const styles = StyleSheet.create({
   profileCard: { flexDirection: 'row', alignItems: 'center', marginBottom: 14 },
   profileAvatar: { width: 54, height: 54, borderRadius: 27, backgroundColor: COLORS.primarySoft, alignItems: 'center', justifyContent: 'center' },
   profileAvatarText: { fontSize: 18, fontWeight: '800', color: COLORS.primary },
+  recordIcon: { width: 42, height: 42, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
   menuCard: { flexDirection: 'row', alignItems: 'center', marginBottom: 10, paddingVertical: 14 },
 });
 

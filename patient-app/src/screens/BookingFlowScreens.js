@@ -163,10 +163,13 @@ export function TimeSlotSelectionScreen({ doctor, selectedDate, selectedSlot, on
         ))}
 
         <Card style={styles.summaryPillCard}>
-          <AppText style={styles.summaryPillTxt}>📅 {selectedDate} • {selectedSlot}</AppText>
+          <AppText style={styles.cardHeading}>Appointment Summary</AppText>
+          <View style={styles.summaryRow}><AppText style={styles.summaryKey}>Doctor</AppText><AppText style={styles.summaryVal}>{doctor.name}</AppText></View>
+          <View style={styles.summaryRow}><AppText style={styles.summaryKey}>Specialization</AppText><AppText style={styles.summaryVal}>{doctor.specialty}</AppText></View>
+          <View style={styles.summaryRow}><AppText style={styles.summaryKey}>Date & Time</AppText><AppText style={styles.summaryVal}>{selectedDate}, {selectedSlot}</AppText></View>
         </Card>
 
-        <PrimaryButton label="Confirm booking" onPress={onContinue} />
+        <PrimaryButton label="Confirm Booking" onPress={onContinue} />
       </ScrollView>
     </View>
   );
@@ -301,11 +304,13 @@ const styles = StyleSheet.create({
   modeTextActive: { color: COLORS.primaryBlue },
   slotGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 6 },
   slotChip: { paddingHorizontal: 15, paddingVertical: 10, borderRadius: RADIUS.md, backgroundColor: COLORS.background, borderWidth: 1, borderColor: COLORS.border },
-  slotChipActive: { backgroundColor: COLORS.coral, borderColor: COLORS.coral, ...SHADOWS.coral },
+  slotChipActive: { backgroundColor: COLORS.primary, borderColor: COLORS.primary, ...SHADOWS.primary },
   slotText: { fontSize: 12, fontWeight: '700', color: COLORS.navy },
   slotTextActive: { color: '#FFFFFF' },
-  summaryPillCard: { marginBottom: 14, paddingVertical: 12, backgroundColor: COLORS.surfaceMuted },
-  summaryPillTxt: { fontSize: 13, fontWeight: '700', color: COLORS.navy, textAlign: 'center' },
+  summaryPillCard: { marginBottom: 14, paddingVertical: 14, backgroundColor: COLORS.surfaceMuted },
+  summaryRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 6 },
+  summaryKey: { fontSize: 12, color: COLORS.textSecondary },
+  summaryVal: { fontSize: 12, fontWeight: '700', color: COLORS.navy },
   summaryDoc: { fontSize: 15, fontWeight: '800', color: COLORS.navy },
   summaryMeta: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 },
   payRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 12, borderRadius: RADIUS.md, borderWidth: 1, borderColor: COLORS.border, marginBottom: 8 },
