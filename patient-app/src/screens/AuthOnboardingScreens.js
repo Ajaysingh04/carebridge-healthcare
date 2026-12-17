@@ -13,8 +13,8 @@ export function SplashScreen({ onFinish }) {
     <View style={styles.splash}>
       <View style={styles.splashCard}>
         <BrandLogo size={88} />
-        <AppText style={styles.splashTitle}>Carebridge</AppText>
-        <AppText style={styles.splashSub}>Trusted healthcare, right in your pocket</AppText>
+        <AppText style={styles.splashTitle}>HealCare</AppText>
+        <AppText style={styles.splashSub}>Your Health, Our Priority</AppText>
       </View>
       <AppText style={styles.splashFoot}>PATIENT CARE ECOSYSTEM</AppText>
     </View>
@@ -76,24 +76,33 @@ export function OtpLoginScreen({ onAuthenticated }) {
   const [phone, setPhone] = useState('9876543210');
   const [otpSent, setOtpSent] = useState(false);
   const [otp, setOtp] = useState('1234');
+  const [cooldown, setCooldown] = useState(0);
   const [error, setError] = useState('');
 
+  useEffect(() => {
+    if (cooldown <= 0) return undefined;
+    const t = setTimeout(() => setCooldown((c) => c - 1), 1000);
+    return () => clearTimeout(t);
+  }, [cooldown]);
+
   const handleSendOtp = () => {
-    if (phone.replace(/\D/g, '').length < 10) {
-      setError('Enter a valid 10-digit mobile number.');
+    const cleaned = phone.replace(/\D/g, '');
+    if (!/^[6-9]\d{9}$/.test(cleaned)) {
+      setError('Enter a valid 10-digit Indian mobile number starting with 6–9.');
       return;
     }
     setError('');
     setOtpSent(true);
+    setCooldown(30);
   };
 
   const handleVerify = () => {
     if (otp.trim().length < 4) {
-      setError('Enter the 4-digit OTP (demo: 1234).');
+      setError('Enter the 4-digit OTP (Demo preview: 1234).');
       return;
     }
     setError('');
-    onAuthenticated(phone);
+    onAuthenticated(phone.replace(/\D/g, ''));
   };
 
   return (
@@ -101,8 +110,8 @@ export function OtpLoginScreen({ onAuthenticated }) {
       <ScrollView contentContainerStyle={styles.authScroll}>
         <View style={styles.authBrand}>
           <BrandLogo size={54} />
-          <AppText style={styles.authTitle}>Welcome to Carebridge</AppText>
-          <AppText style={styles.authSub}>Sign in with your mobile number to book consultations and view prescriptions.</AppText>
+          <AppText style={styles.authTitle}>Welcome to HealCare</AppText>
+          <AppText style={styles.authSub}>Sign in with your mobile number to book consultations and access medical records.</AppText>
         </View>
 
         <Card>
@@ -122,7 +131,14 @@ export function OtpLoginScreen({ onAuthenticated }) {
 
           {otpSent ? (
             <>
-              <AppText style={[styles.label, { marginTop: 16 }]}>Enter 4-digit OTP (Demo: 1234)</AppText>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 16 }}>
+                <AppText style={styles.label}>Enter OTP (Demo: 1234)</AppText>
+                <TouchableOpacity disabled={cooldown > 0} onPress={handleSendOtp}>
+                  <AppText style={{ fontSize: 11, fontWeight: '700', color: cooldown > 0 ? COLORS.textMuted : COLORS.primary }}>
+                    {cooldown > 0 ? `Resend in ${cooldown}s` : 'Resend OTP'}
+                  </AppText>
+                </TouchableOpacity>
+              </View>
               <TextInput
                 style={styles.input}
                 keyboardType="number-pad"

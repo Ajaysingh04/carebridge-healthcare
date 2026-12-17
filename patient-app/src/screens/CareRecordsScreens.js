@@ -350,13 +350,15 @@ export function MedicalRecordsScreen({ profile, onOpenPrescriptions, onOpenLabTe
 
 export function ProfileScreen({ profile, onNavigate, onLogout }) {
   const menu = [
+    { label: 'Edit Profile', sub: 'Personal details, address & blood group', screen: 'EditProfile' },
     { label: 'Family Members', sub: 'Manage care for loved ones', screen: 'Family' },
     { label: 'Medical Records', sub: 'Prescriptions, lab & X-ray vault', screen: 'Records' },
-    { label: 'Digital Prescriptions', sub: 'View & download Rx PDFs', screen: 'Prescriptions' },
-    { label: 'Reviews & Ratings', sub: 'Your doctor feedback', screen: 'Reviews' },
+    { label: 'Payment History', sub: 'Transactions, receipts & refunds', screen: 'PaymentHistory' },
+    { label: 'HealCare Premium', sub: 'Family membership & benefits', screen: 'PremiumMembership' },
     { label: 'Notifications', sub: 'Appointment & care alerts', screen: 'Notifications' },
     { label: 'AI Health Assistant', sub: 'Symptom checker & specialist finder', screen: 'AiAssistant' },
-    { label: 'Settings', sub: 'Preferences, privacy & account', screen: 'Settings' },
+    { label: 'Help & Support', sub: 'FAQs & support tickets', screen: 'HelpSupport' },
+    { label: 'Settings', sub: 'Preferences, privacy & terms', screen: 'Settings' },
   ];
 
   return (
@@ -386,13 +388,13 @@ export function ProfileScreen({ profile, onNavigate, onLogout }) {
   );
 }
 
-export function SettingsScreen({ onBack }) {
+export function SettingsScreen({ onNavigate, onBack }) {
   const [pushEnabled, setPushEnabled] = useState(true);
   const [smsEnabled, setSmsEnabled] = useState(true);
 
   return (
     <View style={styles.flex}>
-      <ScreenHeader title="Settings" subtitle="App preferences" onBack={onBack} />
+      <ScreenHeader title="Settings" subtitle="HealCare v1.0.0" onBack={onBack} />
       <ScrollView contentContainerStyle={styles.scroll}>
         <Card style={styles.itemCard}>
           <View style={styles.rowBetween}>
@@ -406,9 +408,13 @@ export function SettingsScreen({ onBack }) {
             <Switch value={smsEnabled} onValueChange={setSmsEnabled} trackColor={{ true: COLORS.primary }} />
           </View>
         </Card>
-        <Card style={styles.itemCard}>
-          <AppText style={styles.itemTitle}>Data Mode</AppText>
-          <AppText style={styles.itemSub}>Currently running with realistic sample data + API service layer ready for backend connection.</AppText>
+        <Card style={styles.menuCard} onPress={() => onNavigate('PrivacyPolicy')}>
+          <View style={{ flex: 1 }}><AppText style={styles.itemTitle}>Privacy Policy</AppText><AppText style={styles.itemSub}>How HealCare protects your data</AppText></View>
+          <AppText style={{ color: COLORS.primary, fontWeight: '800' }}>→</AppText>
+        </Card>
+        <Card style={styles.menuCard} onPress={() => onNavigate('Terms')}>
+          <View style={{ flex: 1 }}><AppText style={styles.itemTitle}>Terms & Conditions</AppText><AppText style={styles.itemSub}>Platform usage guidelines</AppText></View>
+          <AppText style={{ color: COLORS.primary, fontWeight: '800' }}>→</AppText>
         </Card>
       </ScrollView>
     </View>

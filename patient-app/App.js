@@ -22,6 +22,14 @@ import {
   TimeSlotSelectionScreen,
 } from './src/screens/BookingFlowScreens';
 import {
+  EditProfileScreen,
+  HelpSupportScreen,
+  LegalScreen,
+  PaymentDetailsScreen,
+  PaymentHistoryScreen,
+  PremiumMembershipScreen,
+} from './src/screens/PaymentsSupportScreens';
+import {
   AddFamilyMemberScreen,
   AiHealthAssistantScreen,
   AppointmentDetailsScreen,
@@ -68,6 +76,7 @@ export default function App() {
   const [consultMode, setConsultMode] = useState('In-Person');
   const [latestAppointment, setLatestAppointment] = useState(INITIAL_APPOINTMENTS[0]);
   const [selectedPrescription, setSelectedPrescription] = useState(SAMPLE_PRESCRIPTIONS[0]);
+  const [selectedPayment, setSelectedPayment] = useState(null);
 
   const navigate = (nextScreen) => {
     setHistory((prev) => [...prev, screen]);
@@ -363,7 +372,42 @@ export default function App() {
           />
         );
       case 'Settings':
-        return <SettingsScreen onBack={goBack} />;
+        return <SettingsScreen onNavigate={navigate} onBack={goBack} />;
+      case 'EditProfile':
+        return (
+          <EditProfileScreen
+            profile={profile}
+            onSave={async (updated) => {
+              setProfile(updated);
+              await saveSession({ isLoggedIn: true, profile: updated });
+              goBack();
+            }}
+            onBack={goBack}
+          />
+        );
+      case 'PaymentHistory':
+        return (
+          <PaymentHistoryScreen
+            onSelectPayment={(txn) => { setSelectedPayment(txn); navigate('PaymentDetails'); }}
+            onBack={goBack}
+          />
+        );
+      case 'PaymentDetails':
+        return <PaymentDetailsScreen payment={selectedPayment} onBack={goBack} />;
+      case 'PremiumMembership':
+        return (
+          <PremiumMembershipScreen
+            isPremium={false}
+            onUpgrade={() => Alert.alert('Backend Required', 'Razorpay order creation (POST /api/payments/create-order) needs to be connected on backend.')}
+            onBack={goBack}
+          />
+        );
+      case 'HelpSupport':
+        return <HelpSupportScreen onBack={goBack} />;
+      case 'PrivacyPolicy':
+        return <LegalScreen type="privacy" onBack={goBack} />;
+      case 'Terms':
+        return <LegalScreen type="terms" onBack={goBack} />;
       default:
         return null;
     }
