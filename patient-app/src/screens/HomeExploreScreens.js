@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, TextInput, TouchableOpacity, View } from 'react-native';
-import { AppText, BrandLogo, Card, DoctorCard, EmptyState, FadeInView, PressableScale, ScreenHeader } from '../components/UI';
-import { NEARBY_CLINICS, SPECIALTIES } from '../data/mockData';
+import { Alert, ScrollView, StyleSheet, TextInput, TouchableOpacity, View } from 'react-native';
+import { AppText, BrandLogo, Card, DoctorCard, EmptyState, FadeInView, PressableScale, PrimaryButton, ScreenHeader } from '../components/UI';
+import { LAB_TESTS, NEARBY_CLINICS, SPECIALTIES } from '../data/mockData';
 import { COLORS, RADIUS, SHADOWS } from '../constants/theme';
 
 export function HomeScreen({
@@ -19,30 +19,34 @@ export function HomeScreen({
   onOpenAppointmentDetail,
   onOpenFamily,
   onOpenAiAssistant,
+  onOpenLabTests,
   onChangeCity,
 }) {
   const nextAppointment = appointments.find((a) => a.status === 'Confirmed' || a.status === 'Requested');
   const firstName = (profile.name || 'Priya').split(' ')[0];
 
-  const quickActions = [
-    { label: 'Clinic Visit', icon: '🏥', bg: COLORS.primarySoft, color: COLORS.primary, onPress: onOpenSearch },
-    { label: 'Video Consult', icon: '📹', bg: COLORS.tealSoft, color: COLORS.teal, onPress: onOpenSearch },
-    { label: 'AI Assistant', icon: '🤖', bg: COLORS.indigoSoft, color: COLORS.indigo, onPress: onOpenAiAssistant },
-    { label: 'Family Care', icon: '👨‍👩‍👧', bg: COLORS.amberSoft, color: '#B45309', onPress: onOpenFamily },
+  // 4-color category tiles matching the reference design
+  const quickCategories = [
+    { label: 'Cardio', icon: '❤️', bg: COLORS.coralSoft, border: '#FBCFE8', onPress: () => onSelectSpecialty('Cardiologist') },
+    { label: 'Doctor', icon: '🩺', bg: COLORS.skySoft, border: '#BAE6FD', onPress: onOpenSearch },
+    { label: 'Lab tests', icon: '🧪', bg: COLORS.mintSoft, border: '#BBF7D0', onPress: onOpenLabTests },
+    { label: 'Hospital', icon: '🏥', bg: COLORS.amberSoft, border: '#FDE68A', onPress: onOpenSpecialties },
   ];
 
   return (
     <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
-      {/* Top Bar */}
+      {/* Brand Header Bar */}
       <FadeInView delay={0}>
         <View style={styles.topBar}>
-          <PressableScale style={styles.locationBtn} onPress={onChangeCity}>
-            <View style={styles.pinPill}><AppText style={styles.pin}>📍</AppText></View>
+          <View style={styles.brandRow}>
+            <BrandLogo size={34} />
             <View>
-              <AppText style={styles.locationLabel}>LOCATION</AppText>
-              <AppText style={styles.locationText}>{profile.city || 'New Delhi'} ▾</AppText>
+              <AppText style={styles.brandName}>Carebridge</AppText>
+              <TouchableOpacity onPress={onChangeCity}>
+                <AppText style={styles.cityLink}>📍 {profile.city || 'New Delhi'} ▾</AppText>
+              </TouchableOpacity>
             </View>
-          </PressableScale>
+          </View>
 
           <View style={styles.topRight}>
             <PressableScale style={styles.bellBtn} onPress={onOpenNotifications} accessibilityLabel="Notifications">
@@ -61,94 +65,53 @@ export function HomeScreen({
       </FadeInView>
 
       {/* Personalized Greeting */}
-      <FadeInView delay={50}>
-        <View style={styles.greetingRow}>
-          <View style={{ flex: 1 }}>
-            <AppText style={styles.greetingOverline}>CAREBRIDGE HEALTHCARE</AppText>
-            <AppText style={styles.greeting}>Hello, {firstName}!</AppText>
-            <AppText style={styles.greetingSub}>Take care of your health today</AppText>
-          </View>
-          <BrandLogo size={44} />
+      <FadeInView delay={40}>
+        <View style={styles.greetingWrap}>
+          <AppText style={styles.greetingName}>Hi {firstName},</AppText>
+          <AppText style={styles.greetingHeadline}>Find the right care,{'\n'}near you</AppText>
         </View>
       </FadeInView>
 
-      {/* Elevated Search Bar */}
-      <FadeInView delay={100}>
+      {/* Search Bar */}
+      <FadeInView delay={80}>
         <PressableScale style={styles.searchBar} onPress={onOpenSearch}>
-          <View style={styles.searchIconBox}><AppText style={styles.searchIcon}>🔍</AppText></View>
-          <AppText style={styles.searchPlaceholder}>Search doctor, specialty or symptoms...</AppText>
-          <View style={styles.searchFilterTag}><AppText style={styles.searchFilterText}>Filter</AppText></View>
+          <AppText style={styles.searchIcon}>🔍</AppText>
+          <AppText style={styles.searchPlaceholder}>Search doctors, clinics, tests</AppText>
         </PressableScale>
       </FadeInView>
 
-      {/* Layered Multi-Color Hero Banner */}
-      <FadeInView delay={150}>
-        <View style={styles.heroBanner}>
-          <View style={styles.heroGlowBlue} />
-          <View style={styles.heroGlowTeal} />
-          <View style={styles.heroCopy}>
-            <View style={styles.heroBadge}>
-              <AppText style={styles.heroBadgeText}>✦ 24/7 VERIFIED CARE</AppText>
-            </View>
-            <AppText style={styles.heroTitle}>Your Health{'\n'}in Good Hands</AppText>
-            <AppText style={styles.heroSub}>Book instant appointments with top specialists near you.</AppText>
-            <PressableScale style={styles.heroBtn} onPress={onOpenSearch}>
-              <AppText style={styles.heroBtnText}>Book Now →</AppText>
-            </PressableScale>
-          </View>
-          <View style={styles.heroArt}>
-            <BrandLogo size={72} />
-            <View style={styles.heroTag}>
-              <AppText style={styles.heroTagText}>Trusted Doctors</AppText>
-            </View>
-          </View>
-        </View>
-      </FadeInView>
-
-      {/* 4-Color Quick Service Strip */}
-      <FadeInView delay={200}>
+      {/* 4 Colorful Category Tiles (Cardio, Doctor, Lab tests, Hospital) */}
+      <FadeInView delay={120}>
         <View style={styles.quickRow}>
-          {quickActions.map((qa) => (
-            <PressableScale key={qa.label} style={styles.quickItem} onPress={qa.onPress}>
-              <View style={[styles.quickIcon, { backgroundColor: qa.bg }]}>
-                <AppText style={{ fontSize: 20 }}>{qa.icon}</AppText>
+          {quickCategories.map((cat) => (
+            <PressableScale key={cat.label} style={styles.quickItem} onPress={cat.onPress}>
+              <View style={[styles.quickBox, { backgroundColor: cat.bg, borderColor: cat.border }]}>
+                <AppText style={styles.quickEmoji}>{cat.icon}</AppText>
               </View>
-              <AppText style={styles.quickLabel} numberOfLines={1}>{qa.label}</AppText>
+              <AppText style={styles.quickLabel}>{cat.label}</AppText>
             </PressableScale>
           ))}
         </View>
       </FadeInView>
 
-      {/* Specialty Category Cards */}
-      <FadeInView delay={240}>
-        <View style={styles.sectionHeader}>
-          <View>
-            <AppText style={styles.sectionTitle}>Specialties</AppText>
-            <AppText style={styles.sectionSub}>Consult top medical departments</AppText>
+      {/* Vibrant Coral Lab Tests Promo Banner */}
+      <FadeInView delay={160}>
+        <PressableScale style={styles.coralPromo} onPress={onOpenLabTests}>
+          <View style={styles.coralIconBox}>
+            <AppText style={{ fontSize: 20 }}>🧪</AppText>
           </View>
-          <TouchableOpacity onPress={onOpenSpecialties}>
-            <AppText style={styles.seeAll}>See All →</AppText>
-          </TouchableOpacity>
-        </View>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.specRow}>
-          {SPECIALTIES.map((spec) => (
-            <PressableScale key={spec.id} style={styles.specCard} onPress={() => onSelectSpecialty(spec.label)}>
-              <View style={[styles.specIconBox, { backgroundColor: spec.tint }]}>
-                <AppText style={styles.specIcon}>{spec.icon}</AppText>
-              </View>
-              <AppText style={styles.specLabel} numberOfLines={2}>{spec.short}</AppText>
-            </PressableScale>
-          ))}
-        </ScrollView>
+          <View style={{ flex: 1 }}>
+            <AppText style={styles.coralPromoTitle}>Lab tests up to 70% off*</AppText>
+            <AppText style={styles.coralPromoSub}>Home sample collection</AppText>
+          </View>
+          <AppText style={styles.coralArrow}>›</AppText>
+        </PressableScale>
       </FadeInView>
 
       {/* Popular Doctors */}
-      <FadeInView delay={280}>
+      <FadeInView delay={200}>
         <View style={styles.sectionHeader}>
-          <View>
-            <AppText style={styles.sectionTitle}>Popular Doctors</AppText>
-            <AppText style={styles.sectionSub}>Highly rated by patients</AppText>
-          </View>
+          <AppText style={styles.sectionTitle}>Popular Doctors</AppText>
           <TouchableOpacity onPress={onOpenSearch}>
             <AppText style={styles.seeAll}>See All →</AppText>
           </TouchableOpacity>
@@ -158,8 +121,8 @@ export function HomeScreen({
         ))}
       </FadeInView>
 
-      {/* Upcoming Appointment Card */}
-      <FadeInView delay={320}>
+      {/* Your Next Appointment */}
+      <FadeInView delay={240}>
         <View style={styles.sectionHeader}>
           <AppText style={styles.sectionTitle}>Your Next Appointment</AppText>
           <TouchableOpacity onPress={onOpenAppointments}>
@@ -169,23 +132,19 @@ export function HomeScreen({
         {nextAppointment ? (
           <Card style={styles.nextAptCard} onPress={() => onOpenAppointmentDetail(nextAppointment)}>
             <View style={styles.nextAptAccent} />
-            <View style={styles.nextAptIcon}>
-              <AppText style={{ fontSize: 20 }}>📅</AppText>
-            </View>
+            <View style={styles.nextAptIcon}><AppText style={{ fontSize: 19 }}>📅</AppText></View>
             <View style={{ flex: 1, marginLeft: 12 }}>
               <AppText style={styles.nextAptTime}>{nextAppointment.date} • {nextAppointment.time}</AppText>
               <AppText style={styles.nextAptDoc}>{nextAppointment.doctorName} · {nextAppointment.specialty}</AppText>
             </View>
-            <View style={styles.viewDetailsPill}>
-              <AppText style={styles.viewDetailsText}>Details →</AppText>
-            </View>
+            <View style={styles.viewDetailsPill}><AppText style={styles.viewDetailsText}>View →</AppText></View>
           </Card>
         ) : (
           <Card style={styles.nextAptCard} onPress={onOpenSearch}>
-            <View style={styles.nextAptIcon}><AppText style={{ fontSize: 20 }}>📅</AppText></View>
+            <View style={styles.nextAptIcon}><AppText style={{ fontSize: 19 }}>📅</AppText></View>
             <View style={{ flex: 1, marginLeft: 12 }}>
-              <AppText style={styles.nextAptTime}>No upcoming appointment</AppText>
-              <AppText style={styles.nextAptDoc}>Tap to book a trusted specialist</AppText>
+              <AppText style={styles.nextAptTime}>No upcoming visit</AppText>
+              <AppText style={styles.nextAptDoc}>Book a verified doctor today</AppText>
             </View>
           </Card>
         )}
@@ -209,12 +168,12 @@ export function HomeScreen({
         ))}
       </ScrollView>
 
-      {/* AI Health Assistant Shortcut */}
+      {/* AI Health Assistant */}
       <Card style={styles.aiCard} onPress={onOpenAiAssistant}>
-        <View style={styles.aiIcon}><AppText style={{ fontSize: 22 }}>🤖</AppText></View>
+        <View style={styles.aiIcon}><AppText style={{ fontSize: 21 }}>🤖</AppText></View>
         <View style={{ flex: 1, marginLeft: 12 }}>
           <AppText style={styles.aiTitle}>AI Health Assistant</AppText>
-          <AppText style={styles.aiSub}>Describe symptoms & get instant specialist guidance</AppText>
+          <AppText style={styles.aiSub}>Describe symptoms & get instant guidance</AppText>
         </View>
         <View style={styles.aiArrowPill}><AppText style={styles.aiArrow}>Ask →</AppText></View>
       </Card>
@@ -223,11 +182,9 @@ export function HomeScreen({
       <PressableScale style={styles.premiumBanner} onPress={onOpenFamily}>
         <View style={{ flex: 1 }}>
           <AppText style={styles.premiumTitle}>👑 Go Premium</AppText>
-          <AppText style={styles.premiumSub}>Add Family Members & Unlock Priority Benefits</AppText>
+          <AppText style={styles.premiumSub}>Add Family Members & Get Exclusive Benefits</AppText>
         </View>
-        <View style={styles.upgradeBtn}>
-          <AppText style={styles.upgradeText}>Upgrade</AppText>
-        </View>
+        <View style={styles.upgradeBtn}><AppText style={styles.upgradeText}>Upgrade</AppText></View>
       </PressableScale>
     </ScrollView>
   );
@@ -253,7 +210,7 @@ export function DoctorSearchScreen({ doctors, initialQuery = '', initialSpecialt
 
   return (
     <View style={styles.flex}>
-      <ScreenHeader title="Find Doctors" subtitle="Verified specialists & clinics" onBack={onBack} />
+      <ScreenHeader title="Find a doctor" subtitle={`${filtered.length} verified doctors near you`} onBack={onBack} />
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         <View style={styles.searchInputWrap}>
           <AppText style={styles.searchIcon}>🔍</AppText>
@@ -287,7 +244,7 @@ export function DoctorSearchScreen({ doctors, initialQuery = '', initialSpecialt
           onPress={() => setOnlyToday(!onlyToday)}
           style={[styles.todayToggle, onlyToday && styles.todayToggleActive]}
         >
-          <AppText style={[styles.todayToggleText, onlyToday && { color: COLORS.teal }]}>
+          <AppText style={[styles.todayToggleText, onlyToday && { color: COLORS.mint }]}>
             {onlyToday ? '✓ Available Today Only' : 'Filter: Available Today'}
           </AppText>
         </TouchableOpacity>
@@ -303,6 +260,51 @@ export function DoctorSearchScreen({ doctors, initialQuery = '', initialSpecialt
             onAction={() => { setQuery(''); setSpecialty('All'); setOnlyToday(false); }}
           />
         )}
+      </ScrollView>
+    </View>
+  );
+}
+
+export function LabTestsScreen({ onBack }) {
+  return (
+    <View style={styles.flex}>
+      <ScreenHeader title="Book Lab Tests" subtitle="Home sample collection" onBack={onBack} />
+      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+        <View style={[styles.coralPromo, { marginBottom: 18 }]}>
+          <View style={styles.coralIconBox}><AppText style={{ fontSize: 20 }}>🧪</AppText></View>
+          <View style={{ flex: 1 }}>
+            <AppText style={styles.coralPromoTitle}>Up to 70% off on bookings*</AppText>
+            <AppText style={styles.coralPromoSub}>Certified labs · Reports in 24 hrs</AppText>
+          </View>
+          <AppText style={{ color: '#FFFFFF', fontSize: 18, fontWeight: '800' }}>%</AppText>
+        </View>
+
+        {LAB_TESTS.map((test) => (
+          <Card
+            key={test.id}
+            style={styles.labCard}
+            onPress={() => Alert.alert(test.name, `Demo booking selected for ₹${test.price}. Home sample collection will connect to lab APIs.`)}
+          >
+            <View style={[styles.labDot, { backgroundColor: test.tint }]}>
+              <AppText style={{ color: test.color, fontWeight: '800', fontSize: 15 }}>🧪</AppText>
+            </View>
+            <View style={{ flex: 1, marginLeft: 12 }}>
+              <AppText style={styles.labTitle}>{test.name}</AppText>
+              <AppText style={styles.labSub}>{test.subtitle}</AppText>
+            </View>
+            <View style={{ alignItems: 'flex-end' }}>
+              <AppText style={styles.labPrice}>₹{test.price}</AppText>
+              <AppText style={styles.labStrike}>₹{test.originalPrice}</AppText>
+            </View>
+          </Card>
+        ))}
+
+        <PrimaryButton
+          label="Schedule Home Collection"
+          variant="coral"
+          onPress={() => Alert.alert('Lab Booking Preview', 'Lab package booking will connect to the backend lab partner API.')}
+          style={{ marginTop: 10 }}
+        />
       </ScrollView>
     </View>
   );
@@ -331,70 +333,41 @@ const styles = StyleSheet.create({
   flex: { flex: 1, backgroundColor: COLORS.background },
   scroll: { paddingHorizontal: 20, paddingBottom: 32 },
   topBar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingTop: 12 },
-  locationBtn: { flexDirection: 'row', alignItems: 'center', gap: 9 },
-  pinPill: { width: 36, height: 36, borderRadius: 12, backgroundColor: COLORS.primarySoft, alignItems: 'center', justifyContent: 'center' },
-  pin: { fontSize: 15 },
-  locationLabel: { fontSize: 9, fontWeight: '800', color: COLORS.textMuted, letterSpacing: 1 },
-  locationText: { fontSize: 14, fontWeight: '800', color: COLORS.navy },
+  brandRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  brandName: { fontSize: 16, fontWeight: '800', color: COLORS.primary, letterSpacing: -0.4 },
+  cityLink: { fontSize: 11, fontWeight: '700', color: COLORS.textSecondary, marginTop: 1 },
   topRight: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  bellBtn: { width: 42, height: 42, borderRadius: 14, backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.borderLight, alignItems: 'center', justifyContent: 'center', position: 'relative', ...SHADOWS.sm },
-  bellGlyph: { fontSize: 17 },
-  bellBadge: { position: 'absolute', top: 4, right: 4, minWidth: 17, height: 17, borderRadius: 9, backgroundColor: COLORS.danger, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4, borderWidth: 1.5, borderColor: '#FFFFFF' },
+  bellBtn: { width: 40, height: 40, borderRadius: 14, backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.borderLight, alignItems: 'center', justifyContent: 'center', position: 'relative', ...SHADOWS.sm },
+  bellGlyph: { fontSize: 16 },
+  bellBadge: { position: 'absolute', top: 4, right: 4, minWidth: 16, height: 16, borderRadius: 8, backgroundColor: COLORS.coral, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3, borderWidth: 1.5, borderColor: '#FFFFFF' },
   bellBadgeText: { color: '#FFFFFF', fontSize: 9, fontWeight: '800' },
-  avatarBtn: { width: 42, height: 42, borderRadius: 14, backgroundColor: COLORS.indigoSoft, borderWidth: 2, borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', ...SHADOWS.sm },
+  avatarBtn: { width: 40, height: 40, borderRadius: 14, backgroundColor: COLORS.indigoSoft, borderWidth: 2, borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', ...SHADOWS.sm },
   avatarText: { color: COLORS.indigo, fontSize: 13, fontWeight: '800' },
-  greetingRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 18, marginBottom: 16 },
-  greetingOverline: { fontSize: 10, fontWeight: '800', color: COLORS.teal, letterSpacing: 1.2, marginBottom: 3 },
-  greeting: { fontSize: 25, fontWeight: '800', color: COLORS.navy, letterSpacing: -0.6 },
-  greetingSub: { fontSize: 13, color: COLORS.textSecondary, marginTop: 2, fontWeight: '500' },
-  searchBar: { flexDirection: 'row', alignItems: 'center', backgroundColor: COLORS.card, borderRadius: RADIUS.lg, borderWidth: 1, borderColor: COLORS.borderLight, paddingHorizontal: 12, height: 54, marginBottom: 18, ...SHADOWS.card },
-  searchIconBox: { width: 34, height: 34, borderRadius: 10, backgroundColor: COLORS.primarySoft, alignItems: 'center', justifyContent: 'center', marginRight: 10 },
-  searchIcon: { fontSize: 15 },
+  greetingWrap: { marginTop: 18, marginBottom: 14 },
+  greetingName: { fontSize: 14, fontWeight: '600', color: COLORS.textSecondary },
+  greetingHeadline: { fontSize: 25, fontWeight: '800', color: COLORS.navy, lineHeight: 31, letterSpacing: -0.6, marginTop: 3 },
+  searchBar: { flexDirection: 'row', alignItems: 'center', backgroundColor: COLORS.card, borderRadius: RADIUS.full, borderWidth: 1, borderColor: COLORS.borderLight, paddingHorizontal: 16, height: 50, marginBottom: 18, ...SHADOWS.card },
+  searchIcon: { fontSize: 16, marginRight: 10 },
   searchPlaceholder: { flex: 1, fontSize: 13, color: COLORS.textSecondary, fontWeight: '500' },
-  searchFilterTag: { backgroundColor: COLORS.surfaceMuted, paddingHorizontal: 10, paddingVertical: 5, borderRadius: RADIUS.sm, borderWidth: 1, borderColor: COLORS.border },
-  searchFilterText: { fontSize: 11, fontWeight: '700', color: COLORS.navy },
-  heroBanner: {
-    backgroundColor: COLORS.navy,
-    borderRadius: RADIUS.xl,
-    padding: 20,
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 20,
-    overflow: 'hidden',
-    position: 'relative',
-    ...SHADOWS.lg,
-  },
-  heroGlowBlue: { position: 'absolute', width: 170, height: 170, borderRadius: 85, backgroundColor: COLORS.primary, opacity: 0.35, top: -50, right: -30 },
-  heroGlowTeal: { position: 'absolute', width: 130, height: 130, borderRadius: 65, backgroundColor: COLORS.teal, opacity: 0.25, bottom: -45, left: -20 },
-  heroCopy: { flex: 1, paddingRight: 12 },
-  heroBadge: { alignSelf: 'flex-start', backgroundColor: 'rgba(255,255,255,0.14)', paddingHorizontal: 10, paddingVertical: 4, borderRadius: RADIUS.full, marginBottom: 10 },
-  heroBadgeText: { color: '#99F6E4', fontSize: 10, fontWeight: '800', letterSpacing: 0.8 },
-  heroTitle: { fontSize: 22, fontWeight: '800', color: '#FFFFFF', lineHeight: 27, letterSpacing: -0.4 },
-  heroSub: { fontSize: 12, color: '#CBD5E1', marginTop: 7, lineHeight: 17 },
-  heroBtn: { backgroundColor: COLORS.primary, alignSelf: 'flex-start', paddingHorizontal: 16, paddingVertical: 10, borderRadius: RADIUS.full, marginTop: 14, ...SHADOWS.primary },
-  heroBtnText: { color: '#FFFFFF', fontSize: 12, fontWeight: '800' },
-  heroArt: { alignItems: 'center', justifyContent: 'center' },
-  heroTag: { backgroundColor: 'rgba(255,255,255,0.95)', paddingHorizontal: 10, paddingVertical: 4, borderRadius: RADIUS.full, marginTop: 10 },
-  heroTagText: { fontSize: 10, fontWeight: '800', color: COLORS.navy },
-  quickRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 22, gap: 8 },
-  quickItem: { flex: 1, backgroundColor: COLORS.card, borderRadius: RADIUS.md, paddingVertical: 12, paddingHorizontal: 6, alignItems: 'center', borderWidth: 1, borderColor: COLORS.borderLight, ...SHADOWS.sm },
-  quickIcon: { width: 42, height: 42, borderRadius: 13, alignItems: 'center', justifyContent: 'center', marginBottom: 7 },
-  quickLabel: { fontSize: 10, fontWeight: '700', color: COLORS.navy, textAlign: 'center' },
+  quickRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 18, gap: 10 },
+  quickItem: { flex: 1, alignItems: 'center' },
+  quickBox: { width: '100%', aspectRatio: 1, borderRadius: RADIUS.lg, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center', marginBottom: 6, ...SHADOWS.sm },
+  quickEmoji: { fontSize: 24 },
+  quickLabel: { fontSize: 11, fontWeight: '700', color: COLORS.navy, textAlign: 'center' },
+  coralPromo: { backgroundColor: COLORS.coral, borderRadius: RADIUS.lg, padding: 15, flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 22, ...SHADOWS.coral },
+  coralIconBox: { width: 42, height: 42, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.22)', alignItems: 'center', justifyContent: 'center' },
+  coralPromoTitle: { color: '#FFFFFF', fontSize: 15, fontWeight: '800' },
+  coralPromoSub: { color: '#FCE7F3', fontSize: 11, marginTop: 2, fontWeight: '600' },
+  coralArrow: { color: '#FFFFFF', fontSize: 24, fontWeight: '700', paddingHorizontal: 4 },
   sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, marginTop: 4 },
   sectionTitle: { fontSize: 17, fontWeight: '800', color: COLORS.navy, letterSpacing: -0.3 },
-  sectionSub: { fontSize: 11, color: COLORS.textSecondary, marginTop: 1 },
-  seeAll: { fontSize: 12, fontWeight: '800', color: COLORS.primary },
-  specRow: { gap: 10, paddingBottom: 18 },
-  specCard: { width: 92, backgroundColor: COLORS.card, borderRadius: RADIUS.lg, borderWidth: 1, borderColor: COLORS.borderLight, paddingVertical: 14, paddingHorizontal: 8, alignItems: 'center', ...SHADOWS.sm },
-  specIconBox: { width: 46, height: 46, borderRadius: 15, alignItems: 'center', justifyContent: 'center', marginBottom: 8 },
-  specIcon: { fontSize: 21 },
-  specLabel: { fontSize: 11, fontWeight: '700', color: COLORS.navy, textAlign: 'center', lineHeight: 14 },
+  seeAll: { fontSize: 12, fontWeight: '800', color: COLORS.coral },
   nextAptCard: { flexDirection: 'row', alignItems: 'center', padding: 14, marginBottom: 20, overflow: 'hidden', position: 'relative' },
   nextAptAccent: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 4, backgroundColor: COLORS.primary },
-  nextAptIcon: { width: 44, height: 44, borderRadius: 13, backgroundColor: COLORS.primarySoft, alignItems: 'center', justifyContent: 'center', marginLeft: 4 },
+  nextAptIcon: { width: 42, height: 42, borderRadius: 12, backgroundColor: COLORS.primarySoft, alignItems: 'center', justifyContent: 'center', marginLeft: 4 },
   nextAptTime: { fontSize: 13, fontWeight: '800', color: COLORS.navy },
   nextAptDoc: { fontSize: 12, color: COLORS.textSecondary, marginTop: 2 },
-  viewDetailsPill: { backgroundColor: COLORS.primarySoft, paddingHorizontal: 11, paddingVertical: 7, borderRadius: RADIUS.full },
+  viewDetailsPill: { backgroundColor: COLORS.primarySoft, paddingHorizontal: 11, paddingVertical: 6, borderRadius: RADIUS.full },
   viewDetailsText: { color: COLORS.primary, fontSize: 11, fontWeight: '800' },
   clinicsRow: { gap: 12, paddingBottom: 18 },
   clinicCard: { width: 215, padding: 15 },
@@ -404,7 +377,7 @@ const styles = StyleSheet.create({
   clinicStar: { fontSize: 11, fontWeight: '800', color: COLORS.amber },
   clinicName: { fontSize: 14, fontWeight: '800', color: COLORS.navy },
   clinicArea: { fontSize: 11, color: COLORS.textSecondary, marginTop: 3 },
-  clinicDocs: { fontSize: 11, fontWeight: '700', color: COLORS.primary, marginTop: 10 },
+  clinicDocs: { fontSize: 11, fontWeight: '700', color: COLORS.primaryBlue, marginTop: 10 },
   aiCard: { flexDirection: 'row', alignItems: 'center', padding: 15, marginBottom: 16, backgroundColor: COLORS.indigoSoft, borderColor: '#C7D2FE' },
   aiIcon: { width: 44, height: 44, borderRadius: 13, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', ...SHADOWS.sm },
   aiTitle: { fontSize: 14, fontWeight: '800', color: COLORS.navy },
@@ -416,7 +389,7 @@ const styles = StyleSheet.create({
   premiumSub: { color: '#DBEAFE', fontSize: 11, marginTop: 3 },
   upgradeBtn: { backgroundColor: COLORS.amber, paddingHorizontal: 15, paddingVertical: 9, borderRadius: RADIUS.full },
   upgradeText: { color: COLORS.navy, fontSize: 12, fontWeight: '800' },
-  searchInputWrap: { flexDirection: 'row', alignItems: 'center', backgroundColor: COLORS.card, borderRadius: RADIUS.md, borderWidth: 1, borderColor: COLORS.border, paddingHorizontal: 14, height: 50, marginBottom: 12, ...SHADOWS.sm },
+  searchInputWrap: { flexDirection: 'row', alignItems: 'center', backgroundColor: COLORS.card, borderRadius: RADIUS.full, borderWidth: 1.5, borderColor: COLORS.coral, paddingHorizontal: 16, height: 48, marginBottom: 12, ...SHADOWS.sm },
   searchTextInput: { flex: 1, fontSize: 14, color: COLORS.navy },
   clearText: { fontSize: 15, color: COLORS.textMuted, paddingLeft: 8 },
   chipRow: { gap: 8, paddingBottom: 12 },
@@ -425,10 +398,18 @@ const styles = StyleSheet.create({
   filterChipText: { fontSize: 12, fontWeight: '700', color: COLORS.textSecondary },
   filterChipTextActive: { color: '#FFFFFF' },
   todayToggle: { alignSelf: 'flex-start', paddingHorizontal: 12, paddingVertical: 7, borderRadius: RADIUS.full, backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border, marginBottom: 14 },
-  todayToggleActive: { backgroundColor: COLORS.tealSoft, borderColor: COLORS.teal },
+  todayToggleActive: { backgroundColor: COLORS.mintSoft, borderColor: COLORS.mint },
   todayToggleText: { fontSize: 12, fontWeight: '700', color: COLORS.textSecondary },
   specGrid: { padding: 20, flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   specGridCard: { width: '48%', alignItems: 'center', paddingVertical: 18 },
+  specIconBox: { width: 48, height: 48, borderRadius: 16, alignItems: 'center', justifyContent: 'center', marginBottom: 8 },
+  specIcon: { fontSize: 22 },
   specGridTitle: { fontSize: 14, fontWeight: '800', color: COLORS.navy, textAlign: 'center' },
   specGridCount: { fontSize: 12, color: COLORS.textSecondary, marginTop: 4 },
+  labCard: { flexDirection: 'row', alignItems: 'center', marginBottom: 12, padding: 14 },
+  labDot: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  labTitle: { fontSize: 14, fontWeight: '800', color: COLORS.navy },
+  labSub: { fontSize: 11, color: COLORS.textSecondary, marginTop: 2 },
+  labPrice: { fontSize: 15, fontWeight: '800', color: COLORS.navy },
+  labStrike: { fontSize: 11, color: COLORS.textMuted, textDecorationLine: 'line-through', marginTop: 1 },
 });

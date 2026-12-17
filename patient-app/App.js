@@ -12,7 +12,8 @@ import {
   SAMPLE_REVIEWS,
 } from './src/data/mockData';
 import { OnboardingScreen, OtpLoginScreen, ProfileSetupScreen, SplashScreen } from './src/screens/AuthOnboardingScreens';
-import { DoctorSearchScreen, HomeScreen, SpecialtyCategoriesScreen } from './src/screens/HomeExploreScreens';
+import { DoctorSearchScreen, HomeScreen, LabTestsScreen, SpecialtyCategoriesScreen } from './src/screens/HomeExploreScreens';
+import { clearSession, loadSession, saveSession } from './src/utils/sessionStorage';
 import {
   BookingConfirmationScreen,
   DateSelectionScreen,
@@ -50,6 +51,8 @@ export default function App() {
   const [history, setHistory] = useState([]);
 
   // App state
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [sessionLoaded, setSessionLoaded] = useState(false);
   const [profile, setProfile] = useState({ name: 'Priya Verma', phone: '9876543210', city: 'New Delhi', age: 29, bloodGroup: 'B+' });
   const [appointments, setAppointments] = useState(INITIAL_APPOINTMENTS);
   const [family, setFamily] = useState(INITIAL_FAMILY);
@@ -129,12 +132,32 @@ export default function App() {
     Animated.timing(screenFade, { toValue: 1, duration: 220, useNativeDriver: true }).start();
   }, [screen, screenFade]);
 
+  useEffect(() => {
+    let active = true;
+    loadSession().then((saved) => {
+      if (!active) return;
+      if (saved?.isLoggedIn) {
+        setIsLoggedIn(true);
+        if (saved.profile) setProfile(saved.profile);
+      }
+      setSessionLoaded(true);
+    });
+    return () => { active = false; };
+  }, []);
+
   if (!fontsLoaded) return <SafeAreaView style={styles.safe} />;
 
   const renderScreen = () => {
     switch (screen) {
       case 'Splash':
-        return <SplashScreen onFinish={() => setScreen('Onboarding')} />;
+        return (
+          <SplashScreen
+            onFinish={() => {
+              if (!sessionLoaded) return;
+              setScreen(isLoggedIn ? 'Home' : 'Onboarding');
+            }}
+          />
+        );
       case 'Onboarding':
         return <OnboardingScreen onDone={() => setScreen('OtpLogin')} />;
       case 'OtpLogin':
@@ -150,8 +173,10 @@ export default function App() {
         return (
           <ProfileSetupScreen
             profile={profile}
-            onSave={(updated) => {
+            onSave={async (updated) => {
               setProfile(updated);
+              setIsLoggedIn(true);
+              await saveSession({ isLoggedIn: true, profile: updated });
               setScreen('Home');
             }}
           />
@@ -173,6 +198,7 @@ export default function App() {
             onOpenAppointmentDetail={(apt) => { setLatestAppointment(apt); navigate('AppointmentDetails'); }}
             onOpenFamily={() => switchTab('Family')}
             onOpenAiAssistant={() => navigate('AiAssistant')}
+            onOpenLabTests={() => navigate('LabTests')}
             onChangeCity={() =>
               Alert.alert('Select City', 'Choose your city', [
                 { text: 'New Delhi', onPress: () => setProfile((p) => ({ ...p, city: 'New Delhi' })) },
@@ -191,6 +217,8 @@ export default function App() {
             onBack={history.length ? goBack : undefined}
           />
         );
+      case 'LabTests':
+        return <LabTestsScreen onBack={goBack} />;
       case 'Specialties':
         return (
           <SpecialtyCategoriesScreen
@@ -311,7 +339,18 @@ export default function App() {
       case 'AiAssistant':
         return <AiHealthAssistantScreen onRecommendSearch={() => switchTab('Explore')} onBack={goBack} />;
       case 'Profile':
-        return <ProfileScreen profile={profile} onNavigate={navigate} onLogout={() => setScreen('OtpLogin')} />;
+        return (
+          <ProfileScreen
+            profile={profile}
+            onNavigate={navigate}
+            onLogout={async () => {
+              await clearSession();
+              setIsLoggedIn(false);
+              setHistory([]);
+              setScreen('OtpLogin');
+            }}
+          />
+        );
       case 'Settings':
         return <SettingsScreen onBack={goBack} />;
       default:

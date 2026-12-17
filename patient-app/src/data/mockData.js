@@ -189,3 +189,10 @@ export const SAMPLE_REVIEWS = [
   { id: 'rev-3', doctorId: 'doc-2', author: 'Neha K.', rating: 5, date: '12 Dec 2026', comment: 'Friendly and practical advice. Prescription was available immediately.' },
 ];
 
+
+export const LAB_TESTS = [
+  { id: 'lab-1', name: 'Full Body Checkup', subtitle: '85 tests · Home sample', price: 999, originalPrice: 2999, tint: '#FCE7F3', color: '#E93B6B' },
+  { id: 'lab-2', name: 'Thyroid Profile', subtitle: '3 tests · T3, T4, TSH', price: 399, originalPrice: 999, tint: '#E0F2FE', color: '#0EA5E9' },
+  { id: 'lab-3', name: 'Diabetes Care', subtitle: 'HbA1c + fasting sugar', price: 549, originalPrice: 1299, tint: '#DCFCE7', color: '#16A34A' },
+  { id: 'lab-4', name: 'Vitamin D & B12', subtitle: '2 tests · Energy & bone', price: 799, originalPrice: 1999, tint: '#FEF3C7', color: '#D97706' },
+];

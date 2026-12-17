@@ -1,24 +1,30 @@
 export const COLORS = {
-  // 5-Color Core Healthcare Palette
-  primary: '#155EEF',      // 1. Royal Blue
-  primaryDark: '#0F47BD',
+  // Vibrant Multi-Color Healthcare Palette
+  primary: '#0F3460',      // Deep Navy Blue (Headers, selected dates, confirm CTA)
+  primaryBlue: '#155EEF',  // Royal Blue
   primarySoft: '#EAF2FF',
 
-  teal: '#0D9488',         // 2. Medical Teal
-  tealDark: '#0F766E',
+  coral: '#E93B6B',        // Vibrant Coral Pink (Book CTA, Lab promo, selected slot)
+  coralDark: '#C82353',
+  coralSoft: '#FCE7F3',
+
+  sky: '#0EA5E9',          // Sky Blue
+  skySoft: '#E0F2FE',
+
+  teal: '#0D9488',         // Medical Teal
   tealSoft: '#E6F7F5',
 
-  indigo: '#6366F1',       // 3. Soft Indigo
-  indigoSoft: '#EEF2FF',
+  mint: '#16A34A',         // Fresh Mint Green (Available today, Confirmed check, Lab icon)
+  mintSoft: '#DCFCE7',
 
-  amber: '#F59E0B',        // 4. Warm Amber
+  amber: '#F59E0B',        // Warm Amber (Hospital, Ratings, Go Premium)
   amberSoft: '#FEF3C7',
 
-  navy: '#172B4D',         // 5. Deep Navy
-  navyLight: '#1E3A5F',
+  indigo: '#6366F1',       // Soft Indigo
+  indigoSoft: '#EEF2FF',
 
-  // Neutrals & Surfaces
-  background: '#F4F7FC',
+  navy: '#172B4D',         // Primary Ink
+  background: '#F6F8FC',
   card: '#FFFFFF',
   surfaceMuted: '#F8FAFC',
   textPrimary: '#172B4D',
@@ -27,7 +33,6 @@ export const COLORS = {
   border: '#E2E8F0',
   borderLight: '#EEF2F7',
 
-  // Semantic
   success: '#16A34A',
   successSoft: '#DCFCE7',
   warning: '#F59E0B',
@@ -56,38 +61,38 @@ export const SPACING = {
 export const SHADOWS = {
   sm: {
     shadowColor: '#172B4D',
-    shadowOpacity: 0.05,
+    shadowOpacity: 0.06,
     shadowRadius: 8,
     shadowOffset: { width: 0, height: 3 },
     elevation: 2,
   },
   card: {
     shadowColor: '#172B4D',
-    shadowOpacity: 0.08,
+    shadowOpacity: 0.09,
     shadowRadius: 16,
     shadowOffset: { width: 0, height: 6 },
     elevation: 4,
   },
   lg: {
     shadowColor: '#172B4D',
-    shadowOpacity: 0.12,
+    shadowOpacity: 0.14,
     shadowRadius: 24,
     shadowOffset: { width: 0, height: 10 },
     elevation: 8,
   },
   primary: {
-    shadowColor: '#155EEF',
+    shadowColor: '#0F3460',
     shadowOpacity: 0.28,
     shadowRadius: 14,
     shadowOffset: { width: 0, height: 6 },
     elevation: 6,
   },
-  teal: {
-    shadowColor: '#0D9488',
-    shadowOpacity: 0.24,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 5 },
-    elevation: 5,
+  coral: {
+    shadowColor: '#E93B6B',
+    shadowOpacity: 0.3,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 6,
   },
 };
 
