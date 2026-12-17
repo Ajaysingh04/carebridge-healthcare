@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Alert, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { Alert, Image, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { AppText, Badge, BookingProgress, Card, PrimaryButton, ScreenHeader, SecondaryButton } from '../components/UI';
 import { COLORS, RADIUS, SHADOWS } from '../constants/theme';
 
@@ -15,7 +15,11 @@ export function DoctorProfileScreen({ doctor, reviews, onBook, onViewReviews, on
         {/* Centered Profile Hero matching reference 03 */}
         <Card style={styles.profileHero}>
           <View style={[styles.avatarRing, { backgroundColor: doctor.tint }]}>
-            <AppText style={[styles.avatarLgText, { color: doctor.color }]}>{doctor.initials}</AppText>
+            {doctor.photo ? (
+              <Image source={doctor.photo} style={styles.avatarLgImg} resizeMode="cover" />
+            ) : (
+              <AppText style={[styles.avatarLgText, { color: doctor.color }]}>{doctor.initials}</AppText>
+            )}
           </View>
           <AppText style={styles.docNameCenter}>{doctor.name}</AppText>
           <AppText style={styles.docQualCenter}>{doctor.specialty} · {doctor.qualification}</AppText>
@@ -261,7 +265,8 @@ const styles = StyleSheet.create({
   flex: { flex: 1, backgroundColor: COLORS.background },
   scroll: { paddingHorizontal: 20, paddingBottom: 32 },
   profileHero: { alignItems: 'center', paddingVertical: 22, marginBottom: 14 },
-  avatarRing: { width: 82, height: 82, borderRadius: 41, alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: COLORS.coralSoft, ...SHADOWS.sm },
+  avatarRing: { width: 88, height: 88, borderRadius: 44, alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: COLORS.coralSoft, overflow: 'hidden', ...SHADOWS.sm },
+  avatarLgImg: { width: 84, height: 84, borderRadius: 42 },
   avatarLgText: { fontSize: 26, fontWeight: '800' },
   docNameCenter: { fontSize: 20, fontWeight: '800', color: COLORS.navy, marginTop: 12 },
   docQualCenter: { fontSize: 12, color: COLORS.textSecondary, marginTop: 4, textAlign: 'center' },

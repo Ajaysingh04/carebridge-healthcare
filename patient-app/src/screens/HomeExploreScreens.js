@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Alert, ScrollView, StyleSheet, TextInput, TouchableOpacity, View } from 'react-native';
+import { Alert, Image, ScrollView, StyleSheet, TextInput, TouchableOpacity, View } from 'react-native';
 import { AppText, BrandLogo, Card, DoctorCard, EmptyState, FadeInView, PressableScale, PrimaryButton, ScreenHeader } from '../components/UI';
 import { LAB_TESTS, NEARBY_CLINICS, SPECIALTIES } from '../data/mockData';
 import { COLORS, RADIUS, SHADOWS } from '../constants/theme';
@@ -25,9 +25,9 @@ export function HomeScreen({
   const nextAppointment = appointments.find((a) => a.status === 'Confirmed' || a.status === 'Requested');
   const firstName = (profile.name || 'Priya').split(' ')[0];
 
-  // 4-color category tiles matching the reference design
+  // 4-color category tiles with real Cardio image instead of emoji heart
   const quickCategories = [
-    { label: 'Cardio', icon: '❤️', bg: COLORS.coralSoft, border: '#FBCFE8', onPress: () => onSelectSpecialty('Cardiologist') },
+    { label: 'Cardio', image: require('../../assets/cat-cardio.jpg'), bg: COLORS.coralSoft, border: '#FBCFE8', onPress: () => onSelectSpecialty('Cardiologist') },
     { label: 'Doctor', icon: '🩺', bg: COLORS.skySoft, border: '#BAE6FD', onPress: onOpenSearch },
     { label: 'Lab tests', icon: '🧪', bg: COLORS.mintSoft, border: '#BBF7D0', onPress: onOpenLabTests },
     { label: 'Hospital', icon: '🏥', bg: COLORS.amberSoft, border: '#FDE68A', onPress: onOpenSpecialties },
@@ -80,13 +80,36 @@ export function HomeScreen({
         </PressableScale>
       </FadeInView>
 
+      {/* Realistic Doctor Hero Card */}
+      <FadeInView delay={100}>
+        <PressableScale style={styles.heroBanner} onPress={onOpenSearch}>
+          <View style={styles.heroGlowBlue} />
+          <View style={styles.heroGlowTeal} />
+          <View style={styles.heroCopy}>
+            <View style={styles.heroBadge}>
+              <AppText style={styles.heroBadgeText}>✦ TRUSTED CARE 24/7</AppText>
+            </View>
+            <AppText style={styles.heroTitle}>Your Health{'\n'}in Good Hands</AppText>
+            <AppText style={styles.heroSub}>Book instant visits with top verified specialists.</AppText>
+            <View style={styles.heroBtn}>
+              <AppText style={styles.heroBtnText}>Book Now →</AppText>
+            </View>
+          </View>
+          <Image source={require('../../assets/hero-doctor.jpg')} style={styles.heroDoctorImg} resizeMode="cover" />
+        </PressableScale>
+      </FadeInView>
+
       {/* 4 Colorful Category Tiles (Cardio, Doctor, Lab tests, Hospital) */}
       <FadeInView delay={120}>
         <View style={styles.quickRow}>
           {quickCategories.map((cat) => (
             <PressableScale key={cat.label} style={styles.quickItem} onPress={cat.onPress}>
               <View style={[styles.quickBox, { backgroundColor: cat.bg, borderColor: cat.border }]}>
-                <AppText style={styles.quickEmoji}>{cat.icon}</AppText>
+                {cat.image ? (
+                  <Image source={cat.image} style={styles.quickImg} resizeMode="cover" />
+                ) : (
+                  <AppText style={styles.quickEmoji}>{cat.icon}</AppText>
+                )}
               </View>
               <AppText style={styles.quickLabel}>{cat.label}</AppText>
             </PressableScale>
@@ -346,12 +369,37 @@ const styles = StyleSheet.create({
   greetingWrap: { marginTop: 18, marginBottom: 14 },
   greetingName: { fontSize: 14, fontWeight: '600', color: COLORS.textSecondary },
   greetingHeadline: { fontSize: 25, fontWeight: '800', color: COLORS.navy, lineHeight: 31, letterSpacing: -0.6, marginTop: 3 },
-  searchBar: { flexDirection: 'row', alignItems: 'center', backgroundColor: COLORS.card, borderRadius: RADIUS.full, borderWidth: 1, borderColor: COLORS.borderLight, paddingHorizontal: 16, height: 50, marginBottom: 18, ...SHADOWS.card },
+  searchBar: { flexDirection: 'row', alignItems: 'center', backgroundColor: COLORS.card, borderRadius: RADIUS.full, borderWidth: 1, borderColor: COLORS.borderLight, paddingHorizontal: 16, height: 50, marginBottom: 16, ...SHADOWS.card },
   searchIcon: { fontSize: 16, marginRight: 10 },
   searchPlaceholder: { flex: 1, fontSize: 13, color: COLORS.textSecondary, fontWeight: '500' },
+  heroBanner: {
+    backgroundColor: COLORS.primary,
+    borderRadius: RADIUS.xl,
+    paddingLeft: 18,
+    paddingTop: 16,
+    paddingBottom: 16,
+    paddingRight: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 18,
+    overflow: 'hidden',
+    position: 'relative',
+    ...SHADOWS.lg,
+  },
+  heroGlowBlue: { position: 'absolute', width: 150, height: 150, borderRadius: 75, backgroundColor: COLORS.primaryBlue, opacity: 0.45, top: -40, right: 20 },
+  heroGlowTeal: { position: 'absolute', width: 120, height: 120, borderRadius: 60, backgroundColor: COLORS.teal, opacity: 0.3, bottom: -40, left: -20 },
+  heroCopy: { flex: 1, paddingRight: 8 },
+  heroBadge: { alignSelf: 'flex-start', backgroundColor: 'rgba(255,255,255,0.16)', paddingHorizontal: 9, paddingVertical: 4, borderRadius: RADIUS.full, marginBottom: 8 },
+  heroBadgeText: { color: '#99F6E4', fontSize: 9, fontWeight: '800', letterSpacing: 0.8 },
+  heroTitle: { fontSize: 20, fontWeight: '800', color: '#FFFFFF', lineHeight: 25, letterSpacing: -0.4 },
+  heroSub: { fontSize: 11, color: '#DBEAFE', marginTop: 5, lineHeight: 16 },
+  heroBtn: { backgroundColor: COLORS.coral, alignSelf: 'flex-start', paddingHorizontal: 14, paddingVertical: 8, borderRadius: RADIUS.full, marginTop: 12, ...SHADOWS.coral },
+  heroBtnText: { color: '#FFFFFF', fontSize: 11, fontWeight: '800' },
+  heroDoctorImg: { width: 112, height: 138, borderRadius: 16, borderWidth: 2, borderColor: 'rgba(255,255,255,0.3)' },
   quickRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 18, gap: 10 },
   quickItem: { flex: 1, alignItems: 'center' },
-  quickBox: { width: '100%', aspectRatio: 1, borderRadius: RADIUS.lg, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center', marginBottom: 6, ...SHADOWS.sm },
+  quickBox: { width: '100%', aspectRatio: 1, borderRadius: RADIUS.lg, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center', marginBottom: 6, overflow: 'hidden', ...SHADOWS.sm },
+  quickImg: { width: '100%', height: '100%' },
   quickEmoji: { fontSize: 24 },
   quickLabel: { fontSize: 11, fontWeight: '700', color: COLORS.navy, textAlign: 'center' },
   coralPromo: { backgroundColor: COLORS.coral, borderRadius: RADIUS.lg, padding: 15, flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 22, ...SHADOWS.coral },

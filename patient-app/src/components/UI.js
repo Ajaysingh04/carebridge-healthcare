@@ -175,7 +175,12 @@ export const BookingProgress = ({ step = 1 }) => {
 export const DoctorCard = ({ doctor, onPress }) => (
   <Card onPress={onPress} style={styles.docCard}>
     <View style={[styles.docAvatar, { backgroundColor: doctor.tint }]}>
-      <AppText style={[styles.docInitials, { color: doctor.color }]}>{doctor.initials}</AppText>
+      {doctor.photo ? (
+        <Image source={doctor.photo} style={styles.docPhoto} resizeMode="cover" />
+      ) : (
+        <AppText style={[styles.docInitials, { color: doctor.color }]}>{doctor.initials}</AppText>
+      )}
+      <View style={styles.onlineDot} />
     </View>
 
     <View style={styles.docInfo}>
@@ -300,7 +305,9 @@ const styles = StyleSheet.create({
   progressLabel: { fontSize: 10, color: COLORS.textSecondary, marginTop: 5, fontWeight: '600' },
   progressLabelActive: { color: COLORS.navy, fontWeight: '800' },
   docCard: { flexDirection: 'row', padding: 14, marginBottom: 12, alignItems: 'center' },
-  docAvatar: { width: 54, height: 54, borderRadius: 27, alignItems: 'center', justifyContent: 'center' },
+  docAvatar: { width: 58, height: 58, borderRadius: 29, alignItems: 'center', justifyContent: 'center', position: 'relative' },
+  docPhoto: { width: 58, height: 58, borderRadius: 29 },
+  onlineDot: { position: 'absolute', width: 12, height: 12, borderRadius: 6, backgroundColor: COLORS.mint, borderWidth: 2, borderColor: '#FFFFFF', right: 0, bottom: 0 },
   docInitials: { fontSize: 17, fontWeight: '800' },
   docInfo: { flex: 1, marginLeft: 13 },
   docTopRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
