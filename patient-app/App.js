@@ -1,8 +1,8 @@
-import React, { useState } from 'react';
-import { Alert, SafeAreaView, StatusBar, StyleSheet, TouchableOpacity, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { Alert, Animated, SafeAreaView, StatusBar, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { useFonts, Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold, Inter_800ExtraBold } from '@expo-google-fonts/inter';
 import { AppText } from './src/components/UI';
-import { COLORS } from './src/constants/theme';
+import { COLORS, RADIUS, SHADOWS } from './src/constants/theme';
 import {
   INITIAL_APPOINTMENTS,
   INITIAL_FAMILY,
@@ -122,6 +122,12 @@ export default function App() {
 
   const unreadCount = notifications.filter((n) => n.unread).length;
   const showBottomBar = ['Home', 'Explore', 'Appointments', 'Family', 'Profile'].includes(screen);
+
+  const screenFade = useRef(new Animated.Value(1)).current;
+  useEffect(() => {
+    screenFade.setValue(0.35);
+    Animated.timing(screenFade, { toValue: 1, duration: 220, useNativeDriver: true }).start();
+  }, [screen, screenFade]);
 
   if (!fontsLoaded) return <SafeAreaView style={styles.safe} />;
 
@@ -316,14 +322,16 @@ export default function App() {
   return (
     <SafeAreaView style={styles.safe}>
       <StatusBar barStyle="dark-content" backgroundColor={COLORS.background} />
-      <View style={styles.content}>{renderScreen()}</View>
+      <Animated.View style={[styles.content, { opacity: screenFade }]}>{renderScreen()}</Animated.View>
       {showBottomBar && (
         <View style={styles.bottomNav}>
           {BOTTOM_TABS.map((item) => {
             const active = screen === item.key;
             return (
-              <TouchableOpacity key={item.key} style={styles.navItem} onPress={() => switchTab(item.key)}>
-                <AppText style={[styles.navIcon, active && styles.navActive]}>{item.icon}</AppText>
+              <TouchableOpacity key={item.key} style={styles.navItem} onPress={() => switchTab(item.key)} activeOpacity={0.8}>
+                <View style={[styles.navPill, active && styles.navPillActive]}>
+                  <AppText style={[styles.navIcon, active && styles.navActive]}>{item.icon}</AppText>
+                </View>
                 <AppText style={[styles.navLabel, active && styles.navActive]}>{item.label}</AppText>
               </TouchableOpacity>
             );
@@ -338,17 +346,23 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: COLORS.background },
   content: { flex: 1 },
   bottomNav: {
-    height: 64,
+    height: 70,
     backgroundColor: '#FFFFFF',
     borderTopWidth: 1,
-    borderTopColor: COLORS.border,
+    borderTopColor: COLORS.borderLight,
+    borderTopLeftRadius: RADIUS.xl,
+    borderTopRightRadius: RADIUS.xl,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-around',
-    paddingBottom: 4,
+    paddingBottom: 6,
+    paddingHorizontal: 8,
+    ...SHADOWS.lg,
   },
-  navItem: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2 },
-  navIcon: { fontSize: 18, color: COLORS.textMuted },
+  navItem: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 3 },
+  navPill: { paddingHorizontal: 14, paddingVertical: 4, borderRadius: RADIUS.full },
+  navPillActive: { backgroundColor: COLORS.primarySoft },
+  navIcon: { fontSize: 17, color: COLORS.textMuted },
   navLabel: { fontSize: 10, fontWeight: '600', color: COLORS.textMuted },
   navActive: { color: COLORS.primary, fontWeight: '800' },
 });
