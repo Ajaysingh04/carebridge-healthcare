@@ -1,0 +1,25 @@
+{
+  "expo": {
+    "name": "Carebridge",
+    "slug": "carebridge-patient",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/logo.jpg",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "splash": {
+      "image": "./assets/logo.jpg",
+      "resizeMode": "contain",
+      "backgroundColor": "#F5F8FC"
+    },
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/logo.jpg",
+        "backgroundColor": "#F5F8FC"
+      }
+    }
+  }
+}

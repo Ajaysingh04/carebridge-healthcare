@@ -1,0 +1,13 @@
+{
+  "name": "healthcare-platform",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Healthcare appointment booking platform monorepo",
+  "workspaces": ["backend", "patient-app", "doctor-panel", "admin-panel"],
+  "scripts": {
+    "dev:backend": "npm run dev --workspace backend",
+    "dev:doctor": "npm run dev --workspace doctor-panel",
+    "dev:admin": "npm run dev --workspace admin-panel",
+    "dev:patient": "npm run start --workspace patient-app"
+  }
+}

@@ -1,0 +1,354 @@
+import React, { useState } from 'react';
+import { Alert, SafeAreaView, StatusBar, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { useFonts, Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold, Inter_800ExtraBold } from '@expo-google-fonts/inter';
+import { AppText } from './src/components/UI';
+import { COLORS } from './src/constants/theme';
+import {
+  INITIAL_APPOINTMENTS,
+  INITIAL_FAMILY,
+  INITIAL_NOTIFICATIONS,
+  SAMPLE_DOCTORS,
+  SAMPLE_PRESCRIPTIONS,
+  SAMPLE_REVIEWS,
+} from './src/data/mockData';
+import { OnboardingScreen, OtpLoginScreen, ProfileSetupScreen, SplashScreen } from './src/screens/AuthOnboardingScreens';
+import { DoctorSearchScreen, HomeScreen, SpecialtyCategoriesScreen } from './src/screens/HomeExploreScreens';
+import {
+  BookingConfirmationScreen,
+  DateSelectionScreen,
+  DoctorProfileScreen,
+  PaymentCheckoutScreen,
+  TimeSlotSelectionScreen,
+} from './src/screens/BookingFlowScreens';
+import {
+  AddFamilyMemberScreen,
+  AiHealthAssistantScreen,
+  AppointmentDetailsScreen,
+  DigitalPrescriptionsScreen,
+  FamilyMembersScreen,
+  MyAppointmentsScreen,
+  NotificationsScreen,
+  PrescriptionPdfViewerScreen,
+  ProfileScreen,
+  ReviewsRatingsScreen,
+  SettingsScreen,
+} from './src/screens/CareRecordsScreens';
+
+const BOTTOM_TABS = [
+  { key: 'Home', label: 'Home', icon: '⌂' },
+  { key: 'Explore', label: 'Explore', icon: '🔍' },
+  { key: 'Appointments', label: 'Appointments', icon: '📅' },
+  { key: 'Family', label: 'Family', icon: '👨‍👩‍👧' },
+  { key: 'Profile', label: 'Profile', icon: '👤' },
+];
+
+export default function App() {
+  const [fontsLoaded] = useFonts({ Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold, Inter_800ExtraBold });
+
+  // Screen & history stack
+  const [screen, setScreen] = useState('Splash');
+  const [history, setHistory] = useState([]);
+
+  // App state
+  const [profile, setProfile] = useState({ name: 'Priya Verma', phone: '9876543210', city: 'New Delhi', age: 29, bloodGroup: 'B+' });
+  const [appointments, setAppointments] = useState(INITIAL_APPOINTMENTS);
+  const [family, setFamily] = useState(INITIAL_FAMILY);
+  const [notifications, setNotifications] = useState(INITIAL_NOTIFICATIONS);
+  const [reviews, setReviews] = useState(SAMPLE_REVIEWS);
+
+  // Selected / flow state
+  const [searchSpecialty, setSearchSpecialty] = useState('All');
+  const [selectedDoctor, setSelectedDoctor] = useState(SAMPLE_DOCTORS[0]);
+  const [selectedDate, setSelectedDate] = useState('Tomorrow, 18 Dec');
+  const [selectedSlot, setSelectedSlot] = useState('10:30 AM');
+  const [consultMode, setConsultMode] = useState('In-Person');
+  const [latestAppointment, setLatestAppointment] = useState(INITIAL_APPOINTMENTS[0]);
+  const [selectedPrescription, setSelectedPrescription] = useState(SAMPLE_PRESCRIPTIONS[0]);
+
+  const navigate = (nextScreen) => {
+    setHistory((prev) => [...prev, screen]);
+    setScreen(nextScreen);
+  };
+
+  const goBack = () => {
+    setHistory((prev) => {
+      if (!prev.length) {
+        setScreen('Home');
+        return [];
+      }
+      const copy = [...prev];
+      const last = copy.pop();
+      setScreen(last || 'Home');
+      return copy;
+    });
+  };
+
+  const switchTab = (tabKey) => {
+    setHistory([]);
+    if (tabKey === 'Explore') setSearchSpecialty('All');
+    setScreen(tabKey);
+  };
+
+  const handleConfirmBooking = ({ patientName }) => {
+    const newApt = {
+      id: `APT-${Math.floor(2100 + Math.random() * 800)}`,
+      doctorId: selectedDoctor.id,
+      doctorName: selectedDoctor.name,
+      specialty: selectedDoctor.specialty,
+      clinic: selectedDoctor.clinic,
+      date: selectedDate,
+      time: selectedSlot,
+      mode: consultMode,
+      patientName,
+      fee: selectedDoctor.fee,
+      status: 'Confirmed',
+      isSample: true,
+    };
+    setAppointments((prev) => [newApt, ...prev]);
+    setLatestAppointment(newApt);
+    setNotifications((prev) => [
+      { id: `not-${Date.now()}`, title: 'Booking Confirmed', body: `${selectedDoctor.name} · ${selectedDate} at ${selectedSlot}`, time: 'Just now', unread: true },
+      ...prev,
+    ]);
+    setHistory([]);
+    setScreen('BookingConfirmation');
+  };
+
+  const handleCancelAppointment = (id) => {
+    setAppointments((prev) => prev.map((a) => (a.id === id ? { ...a, status: 'Cancelled' } : a)));
+    setLatestAppointment((prev) => (prev && prev.id === id ? { ...prev, status: 'Cancelled' } : prev));
+    Alert.alert('Appointment Cancelled', 'Your booking status has been updated in this preview.');
+  };
+
+  const unreadCount = notifications.filter((n) => n.unread).length;
+  const showBottomBar = ['Home', 'Explore', 'Appointments', 'Family', 'Profile'].includes(screen);
+
+  if (!fontsLoaded) return <SafeAreaView style={styles.safe} />;
+
+  const renderScreen = () => {
+    switch (screen) {
+      case 'Splash':
+        return <SplashScreen onFinish={() => setScreen('Onboarding')} />;
+      case 'Onboarding':
+        return <OnboardingScreen onDone={() => setScreen('OtpLogin')} />;
+      case 'OtpLogin':
+        return (
+          <OtpLoginScreen
+            onAuthenticated={(phone) => {
+              setProfile((p) => ({ ...p, phone }));
+              setScreen('ProfileSetup');
+            }}
+          />
+        );
+      case 'ProfileSetup':
+        return (
+          <ProfileSetupScreen
+            profile={profile}
+            onSave={(updated) => {
+              setProfile(updated);
+              setScreen('Home');
+            }}
+          />
+        );
+      case 'Home':
+        return (
+          <HomeScreen
+            profile={profile}
+            doctors={SAMPLE_DOCTORS}
+            appointments={appointments}
+            unreadCount={unreadCount}
+            onOpenNotifications={() => navigate('Notifications')}
+            onOpenProfile={() => switchTab('Profile')}
+            onOpenSearch={() => { setSearchSpecialty('All'); navigate('Explore'); }}
+            onOpenSpecialties={() => navigate('Specialties')}
+            onSelectSpecialty={(spec) => { setSearchSpecialty(spec); navigate('Explore'); }}
+            onSelectDoctor={(doc) => { setSelectedDoctor(doc); navigate('DoctorProfile'); }}
+            onOpenAppointments={() => switchTab('Appointments')}
+            onOpenAppointmentDetail={(apt) => { setLatestAppointment(apt); navigate('AppointmentDetails'); }}
+            onOpenFamily={() => switchTab('Family')}
+            onOpenAiAssistant={() => navigate('AiAssistant')}
+            onChangeCity={() =>
+              Alert.alert('Select City', 'Choose your city', [
+                { text: 'New Delhi', onPress: () => setProfile((p) => ({ ...p, city: 'New Delhi' })) },
+                { text: 'Bengaluru', onPress: () => setProfile((p) => ({ ...p, city: 'Bengaluru' })) },
+                { text: 'Mumbai', onPress: () => setProfile((p) => ({ ...p, city: 'Mumbai' })) },
+              ])
+            }
+          />
+        );
+      case 'Explore':
+        return (
+          <DoctorSearchScreen
+            doctors={SAMPLE_DOCTORS}
+            initialSpecialty={searchSpecialty}
+            onSelectDoctor={(doc) => { setSelectedDoctor(doc); navigate('DoctorProfile'); }}
+            onBack={history.length ? goBack : undefined}
+          />
+        );
+      case 'Specialties':
+        return (
+          <SpecialtyCategoriesScreen
+            onSelectSpecialty={(spec) => { setSearchSpecialty(spec); navigate('Explore'); }}
+            onBack={goBack}
+          />
+        );
+      case 'DoctorProfile':
+        return (
+          <DoctorProfileScreen
+            doctor={selectedDoctor}
+            reviews={reviews}
+            onBook={() => navigate('DateSelection')}
+            onViewReviews={() => navigate('Reviews')}
+            onBack={goBack}
+          />
+        );
+      case 'DateSelection':
+        return (
+          <DateSelectionScreen
+            doctor={selectedDoctor}
+            selectedDate={selectedDate}
+            consultMode={consultMode}
+            onSelectDate={setSelectedDate}
+            onSelectMode={setConsultMode}
+            onContinue={() => navigate('TimeSlotSelection')}
+            onBack={goBack}
+          />
+        );
+      case 'TimeSlotSelection':
+        return (
+          <TimeSlotSelectionScreen
+            doctor={selectedDoctor}
+            selectedDate={selectedDate}
+            selectedSlot={selectedSlot}
+            onSelectSlot={setSelectedSlot}
+            onContinue={() => navigate('PaymentCheckout')}
+            onBack={goBack}
+          />
+        );
+      case 'PaymentCheckout':
+        return (
+          <PaymentCheckoutScreen
+            doctor={selectedDoctor}
+            selectedDate={selectedDate}
+            selectedSlot={selectedSlot}
+            consultMode={consultMode}
+            family={family}
+            profile={profile}
+            onConfirmBooking={handleConfirmBooking}
+            onBack={goBack}
+          />
+        );
+      case 'BookingConfirmation':
+        return (
+          <BookingConfirmationScreen
+            appointment={latestAppointment}
+            onViewAppointments={() => switchTab('Appointments')}
+            onBackHome={() => switchTab('Home')}
+          />
+        );
+      case 'Appointments':
+        return (
+          <MyAppointmentsScreen
+            appointments={appointments}
+            onSelectAppointment={(apt) => { setLatestAppointment(apt); navigate('AppointmentDetails'); }}
+            onExplore={() => switchTab('Explore')}
+          />
+        );
+      case 'AppointmentDetails':
+        return (
+          <AppointmentDetailsScreen
+            appointment={latestAppointment}
+            onCancel={handleCancelAppointment}
+            onOpenPrescription={() => navigate('Prescriptions')}
+            onWriteReview={() => navigate('Reviews')}
+            onBack={goBack}
+          />
+        );
+      case 'Family':
+        return <FamilyMembersScreen family={family} onAddMember={() => navigate('AddFamilyMember')} />;
+      case 'AddFamilyMember':
+        return (
+          <AddFamilyMemberScreen
+            onSave={(member) => {
+              setFamily((prev) => [...prev, member]);
+              goBack();
+            }}
+            onBack={goBack}
+          />
+        );
+      case 'Prescriptions':
+        return (
+          <DigitalPrescriptionsScreen
+            prescriptions={SAMPLE_PRESCRIPTIONS}
+            onOpenPdf={(rx) => { setSelectedPrescription(rx); navigate('PrescriptionPdf'); }}
+            onBack={goBack}
+          />
+        );
+      case 'PrescriptionPdf':
+        return <PrescriptionPdfViewerScreen prescription={selectedPrescription} onBack={goBack} />;
+      case 'Reviews':
+        return (
+          <ReviewsRatingsScreen
+            reviews={reviews}
+            onAddReview={(rev) => setReviews((prev) => [rev, ...prev])}
+            onBack={goBack}
+          />
+        );
+      case 'Notifications':
+        return (
+          <NotificationsScreen
+            notifications={notifications}
+            onMarkAllRead={() => setNotifications((prev) => prev.map((n) => ({ ...n, unread: false })))}
+            onBack={goBack}
+          />
+        );
+      case 'AiAssistant':
+        return <AiHealthAssistantScreen onRecommendSearch={() => switchTab('Explore')} onBack={goBack} />;
+      case 'Profile':
+        return <ProfileScreen profile={profile} onNavigate={navigate} onLogout={() => setScreen('OtpLogin')} />;
+      case 'Settings':
+        return <SettingsScreen onBack={goBack} />;
+      default:
+        return null;
+    }
+  };
+
+  return (
+    <SafeAreaView style={styles.safe}>
+      <StatusBar barStyle="dark-content" backgroundColor={COLORS.background} />
+      <View style={styles.content}>{renderScreen()}</View>
+      {showBottomBar && (
+        <View style={styles.bottomNav}>
+          {BOTTOM_TABS.map((item) => {
+            const active = screen === item.key;
+            return (
+              <TouchableOpacity key={item.key} style={styles.navItem} onPress={() => switchTab(item.key)}>
+                <AppText style={[styles.navIcon, active && styles.navActive]}>{item.icon}</AppText>
+                <AppText style={[styles.navLabel, active && styles.navActive]}>{item.label}</AppText>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+      )}
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: COLORS.background },
+  content: { flex: 1 },
+  bottomNav: {
+    height: 64,
+    backgroundColor: '#FFFFFF',
+    borderTopWidth: 1,
+    borderTopColor: COLORS.border,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-around',
+    paddingBottom: 4,
+  },
+  navItem: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2 },
+  navIcon: { fontSize: 18, color: COLORS.textMuted },
+  navLabel: { fontSize: 10, fontWeight: '600', color: COLORS.textMuted },
+  navActive: { color: COLORS.primary, fontWeight: '800' },
+});
