@@ -177,6 +177,42 @@ router.post('/auth/verify-otp', asyncRoute(async (req, res) => {
   res.json({ success: true, data: { isNewUser, user: serializePatient(user), ...session } });
 }));
 
+router.post('/auth/firebase-login', asyncRoute(async (req, res) => {
+  const idToken = String(req.body?.idToken || '').trim();
+  const webApiKey = process.env.FIREBASE_WEB_API_KEY;
+  if (!idToken) throw fail(400, 'MISSING_ID_TOKEN', 'Firebase ID token is required');
+  if (!webApiKey) throw fail(503, 'FIREBASE_NOT_CONFIGURED', 'Firebase Web API key is not configured on server');
+
+  const fbRes = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${webApiKey}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ idToken }),
+  });
+  const fbData = await fbRes.json();
+  const fbUser = fbData?.users?.[0];
+  if (!fbRes.ok || !fbUser?.phoneNumber) {
+    throw fail(401, 'INVALID_FIREBASE_TOKEN', 'Could not verify Firebase phone authentication');
+  }
+
+  const phone = String(fbUser.phoneNumber).replace(/\D/g, '').slice(-10);
+  if (!indianPhonePattern.test(phone)) {
+    throw fail(400, 'INVALID_PHONE', 'Only valid 10-digit Indian mobile numbers are supported');
+  }
+
+  let user = await User.findOne({ phone });
+  let isNewUser = false;
+  if (!user) {
+    isNewUser = true;
+    user = await User.create({ name: 'HealCare Patient', phone, role: 'patient', accountStatus: 'active' });
+  }
+  if (user.accountStatus !== 'active') {
+    throw fail(403, 'ACCOUNT_DISABLED', 'This account is not active');
+  }
+
+  const session = await issueSession(user);
+  res.json({ success: true, data: { isNewUser, user: serializePatient(user), ...session } });
+}));
+
 router.post('/auth/refresh', asyncRoute(async (req, res) => {
   const refreshToken = String(req.body?.refreshToken || '').trim();
   if (!refreshToken) throw fail(400, 'MISSING_REFRESH_TOKEN', 'Refresh token is required');
