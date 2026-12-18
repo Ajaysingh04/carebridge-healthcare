@@ -8,3 +8,4 @@ export const doctorService = {
   getDoctorAvailability: (id, params) => apiClient.get(`/doctors/${id}/availability`, { params }),
   getSpecialties: () => apiClient.get('/specialties'),
 };
+

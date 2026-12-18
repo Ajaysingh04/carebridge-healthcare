@@ -6,3 +6,4 @@ export const patientService = {
   updateProfile: (payload) => apiClient.put('/patients/profile', payload),
   requestAccountDeletion: () => apiClient.delete('/patients/account'),
 };
+

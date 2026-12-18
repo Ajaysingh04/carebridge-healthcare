@@ -6,3 +6,4 @@ export const notificationService = {
   markAsRead: (id) => apiClient.put(`/notifications/${id}/read`),
   markAllAsRead: () => apiClient.put('/notifications/read-all'),
 };
+

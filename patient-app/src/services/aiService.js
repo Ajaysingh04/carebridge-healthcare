@@ -5,3 +5,4 @@ export const aiService = {
   sendMessage: (message) => apiClient.post('/ai/chat', { message }),
   getHistory: () => apiClient.get('/ai/history'),
 };
+

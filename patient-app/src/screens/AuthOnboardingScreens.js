@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, TouchableOpacity, View } from 'react-native';
 import { AppText, BrandLogo, Card, PrimaryButton, SecondaryButton } from '../components/UI';
+import { authService } from '../services/authService';
 import { COLORS, RADIUS, SHADOWS } from '../constants/theme';
 
 export function SplashScreen({ onFinish }) {
@@ -75,7 +76,10 @@ export function OnboardingScreen({ onDone }) {
 export function OtpLoginScreen({ onAuthenticated }) {
   const [phone, setPhone] = useState('9876543210');
   const [otpSent, setOtpSent] = useState(false);
-  const [otp, setOtp] = useState('1234');
+  const [otp, setOtp] = useState('');
+  const [devHint, setDevHint] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [offlineFallback, setOfflineFallback] = useState(false);
   const [cooldown, setCooldown] = useState(0);
   const [error, setError] = useState('');
 
@@ -85,24 +89,65 @@ export function OtpLoginScreen({ onAuthenticated }) {
     return () => clearTimeout(t);
   }, [cooldown]);
 
-  const handleSendOtp = () => {
+  const handleSendOtp = async () => {
     const cleaned = phone.replace(/\D/g, '');
     if (!/^[6-9]\d{9}$/.test(cleaned)) {
       setError('Enter a valid 10-digit Indian mobile number starting with 6–9.');
       return;
     }
     setError('');
-    setOtpSent(true);
-    setCooldown(30);
+    setOfflineFallback(false);
+    setLoading(true);
+    try {
+      const res = await authService.sendOtp(cleaned);
+      setOtpSent(true);
+      setCooldown(res?.data?.cooldownSeconds || 30);
+      if (res?.data?.devOtp) {
+        setDevHint(`Dev OTP: ${res.data.devOtp}`);
+        setOtp(String(res.data.devOtp));
+      } else {
+        setDevHint('');
+      }
+    } catch (err) {
+      if (err?.status === 0 || err?.status === 503) {
+        setOfflineFallback(true);
+        setError('Backend/MongoDB is not reachable right now. Start backend or continue in Demo Preview.');
+      } else {
+        setError(err?.message || 'Failed to send OTP.');
+      }
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const handleVerify = () => {
-    if (otp.trim().length < 4) {
-      setError('Enter the 4-digit OTP (Demo preview: 1234).');
+  const handleVerify = async () => {
+    const cleaned = phone.replace(/\D/g, '');
+    if (!/^\d{4,6}$/.test(otp.trim())) {
+      setError('Enter the 4-digit OTP.');
       return;
     }
     setError('');
-    onAuthenticated(phone.replace(/\D/g, ''));
+    setLoading(true);
+    try {
+      const res = await authService.verifyOtp(cleaned, otp.trim());
+      const data = res?.data || {};
+      onAuthenticated({
+        phone: cleaned,
+        token: data.token || null,
+        refreshToken: data.refreshToken || null,
+        user: data.user || null,
+        isNewUser: Boolean(data.isNewUser),
+      });
+    } catch (err) {
+      if (err?.status === 0 || err?.status === 503) {
+        setOfflineFallback(true);
+        setError('Backend/MongoDB unavailable. You can still preview offline.');
+      } else {
+        setError(err?.message || 'Invalid or expired OTP.');
+      }
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -132,8 +177,8 @@ export function OtpLoginScreen({ onAuthenticated }) {
           {otpSent ? (
             <>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 16 }}>
-                <AppText style={styles.label}>Enter OTP (Demo: 1234)</AppText>
-                <TouchableOpacity disabled={cooldown > 0} onPress={handleSendOtp}>
+                <AppText style={styles.label}>Enter OTP {devHint ? `(${devHint})` : ''}</AppText>
+                <TouchableOpacity disabled={cooldown > 0 || loading} onPress={handleSendOtp}>
                   <AppText style={{ fontSize: 11, fontWeight: '700', color: cooldown > 0 ? COLORS.textMuted : COLORS.primary }}>
                     {cooldown > 0 ? `Resend in ${cooldown}s` : 'Resend OTP'}
                   </AppText>
@@ -145,21 +190,30 @@ export function OtpLoginScreen({ onAuthenticated }) {
                 maxLength={6}
                 value={otp}
                 onChangeText={setOtp}
-                placeholder="1234"
+                placeholder="Enter OTP"
                 placeholderTextColor={COLORS.textMuted}
               />
             </>
           ) : null}
 
           {error ? <AppText style={styles.errorText}>{error}</AppText> : null}
+          {loading ? <ActivityIndicator color={COLORS.primary} style={{ marginTop: 12 }} /> : null}
 
           <PrimaryButton
             label={otpSent ? 'Verify & Continue' : 'Send OTP'}
+            disabled={loading}
             onPress={otpSent ? handleVerify : handleSendOtp}
             style={{ marginTop: 18 }}
           />
           {otpSent && (
-            <SecondaryButton label="Change number" onPress={() => setOtpSent(false)} style={{ marginTop: 10 }} />
+            <SecondaryButton label="Change number" onPress={() => { setOtpSent(false); setError(''); }} style={{ marginTop: 10 }} />
+          )}
+          {offlineFallback && (
+            <SecondaryButton
+              label="Continue in Demo Preview"
+              onPress={() => onAuthenticated({ phone: phone.replace(/\D/g, ''), token: null, refreshToken: null, user: null, isNewUser: true })}
+              style={{ marginTop: 10 }}
+            />
           )}
         </Card>
       </ScrollView>

@@ -6,3 +6,4 @@ export const paymentService = {
   verifyPayment: (payload) => apiClient.post('/payments/verify', payload),
   getMyPayments: () => apiClient.get('/payments/my'),
 };
+

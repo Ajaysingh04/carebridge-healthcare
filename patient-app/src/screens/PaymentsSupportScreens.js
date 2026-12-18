@@ -250,3 +250,4 @@ const styles = StyleSheet.create({
   label: { fontSize: 12, fontWeight: '700', color: COLORS.navy, marginBottom: 5 },
   input: { backgroundColor: COLORS.background, borderWidth: 1, borderColor: COLORS.border, borderRadius: RADIUS.md, paddingHorizontal: 14, paddingVertical: 10, fontSize: 13, color: COLORS.navy, marginBottom: 12 },
 });
+

@@ -1,9 +1,11 @@
+import { randomInt } from 'node:crypto';
 import { Router } from 'express';
 import { isDatabaseReady } from '../config/database.js';
 import { authenticate, requireRole } from '../middleware/auth.js';
 import Appointment from '../models/Appointment.js';
 import DoctorAvailability from '../models/DoctorAvailability.js';
 import DoctorProfile from '../models/DoctorProfile.js';
+import OtpCode from '../models/OtpCode.js';
 import Session from '../models/Session.js';
 import User from '../models/User.js';
 import { createSessionToken, hashPassword, hashSessionToken, verifyPassword } from '../utils/security.js';
@@ -13,15 +15,42 @@ const asyncRoute = (handler) => (req, res, next) => Promise.resolve(handler(req,
 const fail = (statusCode, code, message) => Object.assign(new Error(message), { statusCode, code });
 const needsDatabase = (_req, _res, next) => isDatabaseReady() ? next() : next(fail(503, 'DATABASE_UNAVAILABLE', 'Database is unavailable; try again when MongoDB is connected'));
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const indianPhonePattern = /^[6-9]\d{9}$/;
 const sessionLifetimeMs = 7 * 24 * 60 * 60 * 1000;
+const refreshLifetimeMs = 30 * 24 * 60 * 60 * 1000;
 
 router.use(needsDatabase);
 
 async function issueSession(user) {
   const token = createSessionToken();
+  const refreshToken = createSessionToken();
   const expiresAt = new Date(Date.now() + sessionLifetimeMs);
-  await Session.create({ user: user._id, tokenHash: hashSessionToken(token), expiresAt });
-  return { token, expiresAt };
+  const refreshExpiresAt = new Date(Date.now() + refreshLifetimeMs);
+  await Session.create({
+    user: user._id,
+    tokenHash: hashSessionToken(token),
+    expiresAt,
+    refreshTokenHash: hashSessionToken(refreshToken),
+    refreshExpiresAt,
+  });
+  return { token, refreshToken, expiresAt };
+}
+
+function serializePatient(user) {
+  return {
+    id: user.id,
+    name: user.name,
+    email: user.email,
+    phone: user.phone,
+    role: user.role,
+    dob: user.dob || '',
+    gender: user.gender || '',
+    bloodGroup: user.bloodGroup || '',
+    address: user.address || '',
+    city: user.city || '',
+    state: user.state || '',
+    pinCode: user.pinCode || '',
+  };
 }
 
 router.post('/auth/register', asyncRoute(async (req, res) => {
@@ -64,9 +93,134 @@ router.post('/auth/login', asyncRoute(async (req, res) => {
   res.json({ success: true, data: { user: { id: user.id, name: user.name, email: user.email, role: user.role }, ...session } });
 }));
 
+router.post('/auth/send-otp', asyncRoute(async (req, res) => {
+  const phone = String(req.body?.phone || '').replace(/\D/g, '');
+  if (!indianPhonePattern.test(phone)) {
+    throw fail(400, 'INVALID_PHONE', 'Enter a valid 10-digit Indian mobile number');
+  }
+
+  const existing = await OtpCode.findOne({ phone }).sort({ createdAt: -1 });
+  if (existing && existing.resendAfter > new Date()) {
+    const waitSec = Math.ceil((existing.resendAfter.getTime() - Date.now()) / 1000);
+    throw fail(429, 'OTP_COOLDOWN', `Please wait ${waitSec}s before requesting another OTP`);
+  }
+
+  const otp = String(randomInt(1000, 10000));
+  const now = Date.now();
+  await OtpCode.deleteMany({ phone });
+  await OtpCode.create({
+    phone,
+    otpHash: hashSessionToken(`${phone}:${otp}`),
+    attempts: 0,
+    resendAfter: new Date(now + 30 * 1000),
+    expiresAt: new Date(now + 5 * 60 * 1000),
+  });
+
+  if (process.env.MSG91_AUTH_KEY) {
+    // Production SMS delivery via MSG91 when key is configured
+    await fetch('https://control.msg91.com/api/v5/otp', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', authkey: process.env.MSG91_AUTH_KEY },
+      body: JSON.stringify({ mobile: `91${phone}`, otp }),
+    });
+  } else {
+    console.log(`[DEV OTP] +91${phone} -> ${otp}`);
+  }
+
+  const isProd = process.env.NODE_ENV === 'production';
+  res.json({
+    success: true,
+    data: {
+      phone,
+      expiresInSeconds: 300,
+      cooldownSeconds: 30,
+      ...(isProd || process.env.MSG91_AUTH_KEY ? {} : { devOtp: otp }),
+    },
+  });
+}));
+
+router.post('/auth/verify-otp', asyncRoute(async (req, res) => {
+  const phone = String(req.body?.phone || '').replace(/\D/g, '');
+  const otp = String(req.body?.otp || '').trim();
+  if (!indianPhonePattern.test(phone) || !/^\d{4,6}$/.test(otp)) {
+    throw fail(400, 'INVALID_OTP_INPUT', 'Enter a valid mobile number and OTP');
+  }
+
+  const record = await OtpCode.findOne({ phone }).sort({ createdAt: -1 });
+  if (!record || record.expiresAt <= new Date()) {
+    throw fail(400, 'OTP_EXPIRED', 'OTP has expired. Please request a new one.');
+  }
+  if (record.attempts >= 5) {
+    throw fail(429, 'OTP_ATTEMPTS_EXCEEDED', 'Too many incorrect attempts. Request a new OTP.');
+  }
+
+  const expectedHash = hashSessionToken(`${phone}:${otp}`);
+  if (record.otpHash !== expectedHash) {
+    record.attempts += 1;
+    await record.save();
+    throw fail(401, 'INVALID_OTP', 'Incorrect OTP. Please try again.');
+  }
+
+  await OtpCode.deleteMany({ phone });
+
+  let user = await User.findOne({ phone });
+  let isNewUser = false;
+  if (!user) {
+    isNewUser = true;
+    user = await User.create({ name: 'HealCare Patient', phone, role: 'patient', accountStatus: 'active' });
+  }
+  if (user.accountStatus !== 'active') {
+    throw fail(403, 'ACCOUNT_DISABLED', 'This account is not active');
+  }
+
+  const session = await issueSession(user);
+  res.json({ success: true, data: { isNewUser, user: serializePatient(user), ...session } });
+}));
+
+router.post('/auth/refresh', asyncRoute(async (req, res) => {
+  const refreshToken = String(req.body?.refreshToken || '').trim();
+  if (!refreshToken) throw fail(400, 'MISSING_REFRESH_TOKEN', 'Refresh token is required');
+
+  const session = await Session.findOne({
+    refreshTokenHash: hashSessionToken(refreshToken),
+    refreshExpiresAt: { $gt: new Date() },
+  }).populate('user');
+
+  if (!session || !session.user || session.user.accountStatus !== 'active') {
+    throw fail(401, 'INVALID_REFRESH_TOKEN', 'Session expired. Please sign in again.');
+  }
+
+  const nextToken = createSessionToken();
+  const nextRefresh = createSessionToken();
+  session.tokenHash = hashSessionToken(nextToken);
+  session.expiresAt = new Date(Date.now() + sessionLifetimeMs);
+  session.refreshTokenHash = hashSessionToken(nextRefresh);
+  session.refreshExpiresAt = new Date(Date.now() + refreshLifetimeMs);
+  await session.save();
+
+  res.json({
+    success: true,
+    data: { token: nextToken, refreshToken: nextRefresh, expiresAt: session.expiresAt },
+  });
+}));
+
 router.get('/auth/me', authenticate, (req, res) => {
-  res.json({ success: true, data: { id: req.user.id, name: req.user.name, email: req.user.email, phone: req.user.phone, role: req.user.role } });
+  res.json({ success: true, data: serializePatient(req.user) });
 });
+
+router.put('/patients/profile', authenticate, requireRole('patient'), asyncRoute(async (req, res) => {
+  const allowed = ['name', 'email', 'dob', 'gender', 'bloodGroup', 'address', 'city', 'state', 'pinCode'];
+  for (const key of allowed) {
+    if (req.body?.[key] !== undefined) {
+      const val = String(req.body[key]).trim();
+      if (key === 'name' && val.length < 2) throw fail(400, 'INVALID_NAME', 'Name must be at least 2 characters');
+      if (key === 'email' && val && !emailPattern.test(val)) throw fail(400, 'INVALID_EMAIL', 'Enter a valid email address');
+      req.user[key] = key === 'email' && !val ? undefined : val;
+    }
+  }
+  await req.user.save();
+  res.json({ success: true, data: serializePatient(req.user) });
+}));
 
 router.post('/auth/logout', authenticate, asyncRoute(async (req, res) => {
   await Session.deleteOne({ _id: req.session._id });

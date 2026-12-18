@@ -9,6 +9,12 @@ const apiClient = axios.create({
 });
 
 let currentToken = null;
+let tokenHandlers = {
+  getRefreshToken: () => null,
+  onTokensUpdated: async () => {},
+  onSessionExpired: async () => {},
+};
+let refreshPromise = null;
 
 export function setAuthToken(token) {
   currentToken = token || null;
@@ -23,10 +29,51 @@ export function getAuthToken() {
   return currentToken;
 }
 
+export function setTokenHandlers(handlers) {
+  tokenHandlers = { ...tokenHandlers, ...handlers };
+}
+
 apiClient.interceptors.response.use(
   (response) => response.data,
-  (error) => {
+  async (error) => {
+    const originalRequest = error?.config;
     const status = error?.response?.status || 0;
+
+    if (
+      status === 401 &&
+      originalRequest &&
+      !originalRequest._retry &&
+      !String(originalRequest.url || '').includes('/auth/refresh') &&
+      !String(originalRequest.url || '').includes('/auth/verify-otp')
+    ) {
+      const refreshToken = tokenHandlers.getRefreshToken?.();
+      if (refreshToken) {
+        originalRequest._retry = true;
+        try {
+          if (!refreshPromise) {
+            refreshPromise = axios
+              .post(`${API_BASE_URL}/auth/refresh`, { refreshToken }, { timeout: 8000 })
+              .then((res) => res.data?.data)
+              .finally(() => {
+                refreshPromise = null;
+              });
+          }
+          const tokens = await refreshPromise;
+          if (tokens?.token) {
+            setAuthToken(tokens.token);
+            await tokenHandlers.onTokensUpdated?.(tokens);
+            originalRequest.headers = {
+              ...(originalRequest.headers || {}),
+              Authorization: `Bearer ${tokens.token}`,
+            };
+            return apiClient(originalRequest);
+          }
+        } catch {
+          await tokenHandlers.onSessionExpired?.();
+        }
+      }
+    }
+
     const payload = error?.response?.data;
     const message =
       payload?.error?.message ||

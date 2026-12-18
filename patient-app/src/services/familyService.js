@@ -7,3 +7,4 @@ export const familyService = {
   updateFamilyMember: (id, payload) => apiClient.put(`/family-members/${id}`, payload),
   removeFamilyMember: (id) => apiClient.delete(`/family-members/${id}`),
 };
+

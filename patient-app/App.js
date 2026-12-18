@@ -13,6 +13,9 @@ import {
 } from './src/data/mockData';
 import { OnboardingScreen, OtpLoginScreen, ProfileSetupScreen, SplashScreen } from './src/screens/AuthOnboardingScreens';
 import { DoctorSearchScreen, HealthStatusScreen, HomeScreen, LabTestsScreen, SpecialtyCategoriesScreen } from './src/screens/HomeExploreScreens';
+import { setAuthToken, setTokenHandlers } from './src/services/apiClient';
+import { authService } from './src/services/authService';
+import { patientService } from './src/services/patientService';
 import { clearSession, loadSession, saveSession } from './src/utils/sessionStorage';
 import {
   BookingConfirmationScreen,
@@ -62,6 +65,7 @@ export default function App() {
   // App state
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [sessionLoaded, setSessionLoaded] = useState(false);
+  const [tokens, setTokens] = useState({ token: null, refreshToken: null });
   const [profile, setProfile] = useState({ name: 'Priya Verma', phone: '9876543210', city: 'New Delhi', age: 29, bloodGroup: 'B+' });
   const [appointments, setAppointments] = useState(INITIAL_APPOINTMENTS);
   const [family, setFamily] = useState(INITIAL_FAMILY);
@@ -149,11 +153,33 @@ export default function App() {
       if (saved?.isLoggedIn) {
         setIsLoggedIn(true);
         if (saved.profile) setProfile(saved.profile);
+        if (saved.token) {
+          setAuthToken(saved.token);
+          setTokens({ token: saved.token, refreshToken: saved.refreshToken || null });
+        }
       }
       setSessionLoaded(true);
     });
     return () => { active = false; };
   }, []);
+
+  useEffect(() => {
+    setTokenHandlers({
+      getRefreshToken: () => tokens.refreshToken,
+      onTokensUpdated: async (next) => {
+        const updatedTokens = { token: next.token, refreshToken: next.refreshToken || tokens.refreshToken };
+        setTokens(updatedTokens);
+        await saveSession({ isLoggedIn: true, ...updatedTokens, profile });
+      },
+      onSessionExpired: async () => {
+        setAuthToken(null);
+        setTokens({ token: null, refreshToken: null });
+        setIsLoggedIn(false);
+        await clearSession();
+        setScreen('OtpLogin');
+      },
+    });
+  }, [tokens, profile]);
 
   if (!fontsLoaded) return <SafeAreaView style={styles.safe} />;
 
@@ -173,9 +199,23 @@ export default function App() {
       case 'OtpLogin':
         return (
           <OtpLoginScreen
-            onAuthenticated={(phone) => {
-              setProfile((p) => ({ ...p, phone }));
-              setScreen('ProfileSetup');
+            onAuthenticated={async ({ phone, token, refreshToken, user, isNewUser }) => {
+              const nextProfile = {
+                ...profile,
+                ...(user || {}),
+                phone,
+              };
+              const nextTokens = { token: token || null, refreshToken: refreshToken || null };
+              setAuthToken(nextTokens.token);
+              setTokens(nextTokens);
+              setProfile(nextProfile);
+              if (!isNewUser && token) {
+                setIsLoggedIn(true);
+                await saveSession({ isLoggedIn: true, ...nextTokens, profile: nextProfile });
+                setScreen('Home');
+              } else {
+                setScreen('ProfileSetup');
+              }
             }}
           />
         );
@@ -184,9 +224,18 @@ export default function App() {
           <ProfileSetupScreen
             profile={profile}
             onSave={async (updated) => {
-              setProfile(updated);
+              let savedProfile = updated;
+              if (tokens.token) {
+                try {
+                  const res = await patientService.updateProfile(updated);
+                  if (res?.data) savedProfile = { ...updated, ...res.data };
+                } catch {
+                  // Keep local profile if backend is offline
+                }
+              }
+              setProfile(savedProfile);
               setIsLoggedIn(true);
-              await saveSession({ isLoggedIn: true, profile: updated });
+              await saveSession({ isLoggedIn: true, ...tokens, profile: savedProfile });
               setScreen('Home');
             }}
           />
@@ -364,6 +413,15 @@ export default function App() {
             profile={profile}
             onNavigate={navigate}
             onLogout={async () => {
+              if (tokens.token) {
+                try {
+                  await authService.logout();
+                } catch {
+                  // Clear local session even if server is unreachable
+                }
+              }
+              setAuthToken(null);
+              setTokens({ token: null, refreshToken: null });
               await clearSession();
               setIsLoggedIn(false);
               setHistory([]);
@@ -378,8 +436,17 @@ export default function App() {
           <EditProfileScreen
             profile={profile}
             onSave={async (updated) => {
-              setProfile(updated);
-              await saveSession({ isLoggedIn: true, profile: updated });
+              let savedProfile = updated;
+              if (tokens.token) {
+                try {
+                  const res = await patientService.updateProfile(updated);
+                  if (res?.data) savedProfile = { ...updated, ...res.data };
+                } catch {
+                  // Fallback to local update if offline
+                }
+              }
+              setProfile(savedProfile);
+              await saveSession({ isLoggedIn: true, ...tokens, profile: savedProfile });
               goBack();
             }}
             onBack={goBack}

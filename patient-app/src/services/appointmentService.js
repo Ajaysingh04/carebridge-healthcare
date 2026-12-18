@@ -8,3 +8,4 @@ export const appointmentService = {
   createAppointment: (payload) => apiClient.post('/appointments', payload),
   cancelAppointment: (id) => apiClient.patch(`/appointments/${id}/cancel`),
 };
+

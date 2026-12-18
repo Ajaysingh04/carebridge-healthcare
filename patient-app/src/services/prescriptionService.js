@@ -5,3 +5,4 @@ export const prescriptionService = {
   getMyPrescriptions: () => apiClient.get('/prescriptions/my'),
   getPrescriptionById: (id) => apiClient.get(`/prescriptions/${id}`),
 };
+
