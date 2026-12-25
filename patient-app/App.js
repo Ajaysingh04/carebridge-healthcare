@@ -20,6 +20,7 @@ import { doctorService } from './src/services/doctorService';
 import { familyService } from './src/services/familyService';
 import { notificationService } from './src/services/notificationService';
 import { patientService } from './src/services/patientService';
+import { prescriptionService } from './src/services/prescriptionService';
 import { mapApiAppointment } from './src/utils/appointmentMapper';
 import { mapApiDoctor } from './src/utils/doctorMapper';
 import { clearSession, loadSession, saveSession } from './src/utils/sessionStorage';
@@ -77,6 +78,7 @@ export default function App() {
   const [appointments, setAppointments] = useState(INITIAL_APPOINTMENTS);
   const [family, setFamily] = useState(INITIAL_FAMILY);
   const [notifications, setNotifications] = useState(INITIAL_NOTIFICATIONS);
+  const [prescriptions, setPrescriptions] = useState(SAMPLE_PRESCRIPTIONS);
   const [reviews, setReviews] = useState(SAMPLE_REVIEWS);
 
   // Selected / flow state
@@ -224,6 +226,21 @@ export default function App() {
           body: n.body,
           time: n.createdAt ? new Date(n.createdAt).toLocaleDateString('en-GB') : 'Recent',
           unread: !n.read,
+        })));
+      })
+      .catch(() => {});
+    prescriptionService.getMyPrescriptions()
+      .then((res) => {
+        if (!active || !Array.isArray(res?.data) || !res.data.length) return;
+        setPrescriptions(res.data.map((rx) => ({
+          id: rx.id,
+          doctorName: rx.doctor?.name || 'Doctor',
+          specialty: 'Specialist',
+          date: rx.createdAt ? new Date(rx.createdAt).toLocaleDateString('en-GB') : 'Recent',
+          diagnosis: rx.diagnosis,
+          patientName: profile.name || 'Self',
+          medicines: rx.medicines || [],
+          notes: rx.notes || '',
         })));
       })
       .catch(() => {});
@@ -458,7 +475,7 @@ export default function App() {
       case 'Prescriptions':
         return (
           <DigitalPrescriptionsScreen
-            prescriptions={SAMPLE_PRESCRIPTIONS}
+            prescriptions={prescriptions}
             onOpenPdf={(rx) => { setSelectedPrescription(rx); navigate('PrescriptionPdf'); }}
             onBack={goBack}
           />
