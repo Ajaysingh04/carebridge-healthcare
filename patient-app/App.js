@@ -14,9 +14,13 @@ import {
 import { OnboardingScreen, OtpLoginScreen, ProfileSetupScreen, SplashScreen } from './src/screens/AuthOnboardingScreens';
 import { DoctorSearchScreen, HealthStatusScreen, HomeScreen, LabTestsScreen, SpecialtyCategoriesScreen } from './src/screens/HomeExploreScreens';
 import { setAuthToken, setTokenHandlers } from './src/services/apiClient';
+import { appointmentService } from './src/services/appointmentService';
 import { authService } from './src/services/authService';
 import { doctorService } from './src/services/doctorService';
+import { familyService } from './src/services/familyService';
+import { notificationService } from './src/services/notificationService';
 import { patientService } from './src/services/patientService';
+import { mapApiAppointment } from './src/utils/appointmentMapper';
 import { mapApiDoctor } from './src/utils/doctorMapper';
 import { clearSession, loadSession, saveSession } from './src/utils/sessionStorage';
 import {
@@ -134,10 +138,18 @@ export default function App() {
     setScreen('BookingConfirmation');
   };
 
-  const handleCancelAppointment = (id) => {
+  const handleCancelAppointment = async (id) => {
+    if (tokens.token && /^[a-f\d]{24}$/i.test(String(id))) {
+      try {
+        await appointmentService.cancelAppointment(id);
+      } catch (err) {
+        Alert.alert('Cancellation Failed', err?.message || 'Could not cancel appointment.');
+        return;
+      }
+    }
     setAppointments((prev) => prev.map((a) => (a.id === id ? { ...a, status: 'Cancelled' } : a)));
     setLatestAppointment((prev) => (prev && prev.id === id ? { ...prev, status: 'Cancelled' } : prev));
-    Alert.alert('Appointment Cancelled', 'Your booking status has been updated in this preview.');
+    Alert.alert('Appointment Cancelled', 'Your booking status has been updated.');
   };
 
   const unreadCount = notifications.filter((n) => n.unread).length;
@@ -180,6 +192,43 @@ export default function App() {
       });
     return () => { active = false; };
   }, []);
+
+  useEffect(() => {
+    if (!tokens.token) return undefined;
+    let active = true;
+    appointmentService.getMyAppointments()
+      .then((res) => {
+        if (!active || !Array.isArray(res?.data) || !res.data.length) return;
+        setAppointments(res.data.map(mapApiAppointment));
+      })
+      .catch(() => {});
+    familyService.getFamilyMembers()
+      .then((res) => {
+        if (!active || !Array.isArray(res?.data) || !res.data.length) return;
+        setFamily(res.data.map((m) => ({
+          id: m.id,
+          name: m.name,
+          relation: m.relation,
+          age: m.age || 0,
+          bloodGroup: m.bloodGroup || '-',
+          phone: 'Linked to primary',
+        })));
+      })
+      .catch(() => {});
+    notificationService.getNotifications()
+      .then((res) => {
+        if (!active || !Array.isArray(res?.data) || !res.data.length) return;
+        setNotifications(res.data.map((n) => ({
+          id: n.id,
+          title: n.title,
+          body: n.body,
+          time: n.createdAt ? new Date(n.createdAt).toLocaleDateString('en-GB') : 'Recent',
+          unread: !n.read,
+        })));
+      })
+      .catch(() => {});
+    return () => { active = false; };
+  }, [tokens.token]);
 
   useEffect(() => {
     setTokenHandlers({
@@ -390,8 +439,17 @@ export default function App() {
       case 'AddFamilyMember':
         return (
           <AddFamilyMemberScreen
-            onSave={(member) => {
-              setFamily((prev) => [...prev, member]);
+            onSave={async (member) => {
+              let saved = member;
+              if (tokens.token) {
+                try {
+                  const res = await familyService.addFamilyMember(member);
+                  if (res?.data?.id) saved = { ...member, ...res.data };
+                } catch {
+                  // Keep local record if offline
+                }
+              }
+              setFamily((prev) => [saved, ...prev]);
               goBack();
             }}
             onBack={goBack}
@@ -419,7 +477,12 @@ export default function App() {
         return (
           <NotificationsScreen
             notifications={notifications}
-            onMarkAllRead={() => setNotifications((prev) => prev.map((n) => ({ ...n, unread: false })))}
+            onMarkAllRead={async () => {
+              if (tokens.token) {
+                try { await notificationService.markAllAsRead(); } catch {}
+              }
+              setNotifications((prev) => prev.map((n) => ({ ...n, unread: false })));
+            }}
             onBack={goBack}
           />
         );

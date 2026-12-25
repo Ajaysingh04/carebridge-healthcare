@@ -209,4 +209,29 @@ router.post('/ai/chat', authenticate, asyncRoute(async (req, res) => {
   res.json({ success: true, data: { reply, disclaimer: 'General health education only — not a medical diagnosis.' } });
 }));
 
+// --- Support Tickets ---
+router.post('/support/tickets', authenticate, asyncRoute(async (req, res) => {
+  const message = String(req.body?.message || '').trim();
+  const category = String(req.body?.category || 'general').trim();
+  if (message.length < 5) throw fail(400, 'INVALID_MESSAGE', 'Please describe your issue in a few words');
+  const ticketId = `SUP-${randomBytes(3).toString('hex').toUpperCase()}`;
+  await Notification.create({
+    user: req.user._id,
+    title: `Support Ticket ${ticketId}`,
+    body: `Received your ${category} request: "${message.slice(0, 120)}"`,
+    type: 'support',
+  });
+  res.status(201).json({ success: true, data: { ticketId, status: 'open' } });
+}));
+
+// --- Account Deletion Request (soft suspend + revoke sessions) ---
+router.delete('/patients/account', authenticate, requireRole('patient'), asyncRoute(async (req, res) => {
+  const Session = (await import('../models/Session.js')).default;
+  req.user.accountStatus = 'suspended';
+  await req.user.save();
+  await Session.deleteMany({ user: req.user._id });
+  res.json({ success: true, data: { deleted: true, message: 'Account deactivated and sessions cleared' } });
+}));
+
 export default router;
+
