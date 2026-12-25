@@ -265,11 +265,53 @@ router.post('/auth/logout', authenticate, asyncRoute(async (req, res) => {
 
 router.get('/doctors', asyncRoute(async (req, res) => {
   const limit = Math.min(Math.max(Number.parseInt(req.query.limit, 10) || 20, 1), 50);
+  const page = Math.max(Number.parseInt(req.query.page, 10) || 1, 1);
+  const skip = (page - 1) * limit;
+
   const filter = { approvalStatus: 'approved', acceptingAppointments: true };
-  if (req.query.specialty) filter.specialty = new RegExp(String(req.query.specialty).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
-  if (req.query.city) filter.city = new RegExp(String(req.query.city).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
-  const profiles = await DoctorProfile.find(filter).sort({ createdAt: -1 }).limit(limit).populate('user', 'name');
-  res.json({ success: true, data: profiles.map((profile) => ({ id: profile.id, userId: profile.user.id, name: profile.user.name, specialty: profile.specialty, qualifications: profile.qualifications, experienceYears: profile.experienceYears, consultationFee: profile.consultationFee, clinicName: profile.clinicName, city: profile.city, bio: profile.bio })) });
+  if (req.query.specialty && req.query.specialty !== 'All') {
+    filter.specialty = new RegExp(String(req.query.specialty).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+  }
+  if (req.query.city) {
+    filter.city = new RegExp(String(req.query.city).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+  }
+  if (req.query.minFee !== undefined || req.query.maxFee !== undefined) {
+    filter.consultationFee = {};
+    if (Number.isFinite(Number(req.query.minFee))) filter.consultationFee.$gte = Number(req.query.minFee);
+    if (Number.isFinite(Number(req.query.maxFee))) filter.consultationFee.$lte = Number(req.query.maxFee);
+  }
+  if (req.query.search) {
+    const rx = new RegExp(String(req.query.search).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+    filter.$or = [{ specialty: rx }, { clinicName: rx }, { city: rx }, { bio: rx }];
+  }
+
+  let sortObj = { createdAt: -1 };
+  if (req.query.sort === 'fee_asc') sortObj = { consultationFee: 1 };
+  else if (req.query.sort === 'fee_desc') sortObj = { consultationFee: -1 };
+  else if (req.query.sort === 'exp_desc') sortObj = { experienceYears: -1 };
+
+  const [total, profiles] = await Promise.all([
+    DoctorProfile.countDocuments(filter),
+    DoctorProfile.find(filter).sort(sortObj).skip(skip).limit(limit).populate('user', 'name'),
+  ]);
+
+  res.json({
+    success: true,
+    data: profiles.map((profile) => ({
+      id: profile.id,
+      userId: profile.user.id,
+      name: profile.user.name,
+      specialty: profile.specialty,
+      qualifications: profile.qualifications,
+      experienceYears: profile.experienceYears,
+      consultationFee: profile.consultationFee,
+      clinicName: profile.clinicName,
+      city: profile.city,
+      bio: profile.bio,
+      verified: true,
+    })),
+    pagination: { total, page, limit, pages: Math.ceil(total / limit) || 1 },
+  });
 }));
 
 router.get('/doctors/:id', asyncRoute(async (req, res) => {

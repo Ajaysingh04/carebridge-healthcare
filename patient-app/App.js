@@ -15,7 +15,9 @@ import { OnboardingScreen, OtpLoginScreen, ProfileSetupScreen, SplashScreen } fr
 import { DoctorSearchScreen, HealthStatusScreen, HomeScreen, LabTestsScreen, SpecialtyCategoriesScreen } from './src/screens/HomeExploreScreens';
 import { setAuthToken, setTokenHandlers } from './src/services/apiClient';
 import { authService } from './src/services/authService';
+import { doctorService } from './src/services/doctorService';
 import { patientService } from './src/services/patientService';
+import { mapApiDoctor } from './src/utils/doctorMapper';
 import { clearSession, loadSession, saveSession } from './src/utils/sessionStorage';
 import {
   BookingConfirmationScreen,
@@ -67,6 +69,7 @@ export default function App() {
   const [sessionLoaded, setSessionLoaded] = useState(false);
   const [tokens, setTokens] = useState({ token: null, refreshToken: null });
   const [profile, setProfile] = useState({ name: 'Priya Verma', phone: '9876543210', city: 'New Delhi', age: 29, bloodGroup: 'B+' });
+  const [doctors, setDoctors] = useState(SAMPLE_DOCTORS);
   const [appointments, setAppointments] = useState(INITIAL_APPOINTMENTS);
   const [family, setFamily] = useState(INITIAL_FAMILY);
   const [notifications, setNotifications] = useState(INITIAL_NOTIFICATIONS);
@@ -164,6 +167,21 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    let active = true;
+    doctorService.getDoctors({ limit: 20 })
+      .then((res) => {
+        if (!active || !Array.isArray(res?.data) || !res.data.length) return;
+        const mapped = res.data.map((d, idx) => mapApiDoctor(d, idx));
+        setDoctors(mapped);
+        setSelectedDoctor((prev) => mapped.find((m) => m.id === prev?.id) || mapped[0]);
+      })
+      .catch(() => {
+        // Keep local preview doctors if backend is unreachable
+      });
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
     setTokenHandlers({
       getRefreshToken: () => tokens.refreshToken,
       onTokensUpdated: async (next) => {
@@ -244,7 +262,7 @@ export default function App() {
         return (
           <HomeScreen
             profile={profile}
-            doctors={SAMPLE_DOCTORS}
+            doctors={doctors}
             appointments={appointments}
             unreadCount={unreadCount}
             onOpenNotifications={() => navigate('Notifications')}
@@ -269,7 +287,7 @@ export default function App() {
       case 'Explore':
         return (
           <DoctorSearchScreen
-            doctors={SAMPLE_DOCTORS}
+            doctors={doctors}
             initialSpecialty={searchSpecialty}
             onSelectDoctor={(doc) => { setSelectedDoctor(doc); navigate('DoctorProfile'); }}
             onBack={history.length ? goBack : undefined}
