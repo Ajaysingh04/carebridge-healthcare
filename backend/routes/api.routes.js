@@ -8,6 +8,7 @@ import DoctorProfile from '../models/DoctorProfile.js';
 import OtpCode from '../models/OtpCode.js';
 import Session from '../models/Session.js';
 import User from '../models/User.js';
+import { sendAppointmentEmail } from '../utils/mailer.js';
 import { createSessionToken, hashPassword, hashSessionToken, verifyPassword } from '../utils/security.js';
 
 const router = Router();
@@ -391,6 +392,16 @@ router.post('/appointments', authenticate, requireRole('patient'), asyncRoute(as
     if (appointment?._id) await Appointment.deleteOne({ _id: appointment._id });
     await DoctorAvailability.updateOne({ _id: slot._id, status: 'booked' }, { $set: { status: 'open' }, $unset: { appointment: 1 } });
     throw error;
+  }
+  if (req.user.email) {
+    const docUser = await User.findById(profile.user).select('name');
+    sendAppointmentEmail({
+      to: req.user.email,
+      patientName: req.user.name,
+      doctorName: docUser?.name || 'Doctor',
+      startsAt: appointment.startsAt,
+      fee: appointment.feeAtBooking,
+    }).catch(() => {});
   }
   res.status(201).json({ success: true, data: { id: appointment.id, doctorId: appointment.doctor, startsAt: appointment.startsAt, endsAt: appointment.endsAt, status: appointment.status, paymentStatus: appointment.paymentStatus, fee: appointment.feeAtBooking } });
 }));

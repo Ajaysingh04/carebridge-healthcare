@@ -116,3 +116,4 @@ for (const doc of DOCTORS) {
 
 console.log(`Seeded ${SPECIALTIES.length} specialties, ${DOCTORS.length} approved doctors, and open slots.`);
 await mongoose.disconnect();
+

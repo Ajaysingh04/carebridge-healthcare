@@ -11,3 +11,4 @@ const familyMemberSchema = new mongoose.Schema({
 }, { timestamps: true });
 
 export default mongoose.model('FamilyMember', familyMemberSchema);
+

@@ -11,6 +11,7 @@ import Payment from '../models/Payment.js';
 import Prescription from '../models/Prescription.js';
 import Review from '../models/Review.js';
 import Specialty from '../models/Specialty.js';
+import { sendMail, sendSupportTicketEmail } from '../utils/mailer.js';
 
 const router = Router();
 const asyncRoute = (handler) => (req, res, next) => Promise.resolve(handler(req, res, next)).catch(next);
@@ -221,7 +222,21 @@ router.post('/support/tickets', authenticate, asyncRoute(async (req, res) => {
     body: `Received your ${category} request: "${message.slice(0, 120)}"`,
     type: 'support',
   });
+  sendSupportTicketEmail({ to: req.user.email, ticketId, category, message }).catch(() => {});
   res.status(201).json({ success: true, data: { ticketId, status: 'open' } });
+}));
+
+// --- Test Email (Admin / Authenticated) ---
+router.post('/email/test', authenticate, asyncRoute(async (req, res) => {
+  const to = String(req.body?.to || req.user.email || '').trim();
+  if (!to) throw fail(400, 'MISSING_EMAIL', 'Provide a recipient email address');
+  const result = await sendMail({
+    to,
+    subject: 'HealCare Nodemailer Test',
+    text: 'Your HealCare backend email integration is working properly!',
+    html: '<p>Your <b>HealCare</b> backend Nodemailer integration is working properly!</p>',
+  });
+  res.json({ success: true, data: result });
 }));
 
 // --- Account Deletion Request (soft suspend + revoke sessions) ---

@@ -18,3 +18,4 @@ const prescriptionSchema = new mongoose.Schema({
 }, { timestamps: true });
 
 export default mongoose.model('Prescription', prescriptionSchema);
+
