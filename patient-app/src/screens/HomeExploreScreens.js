@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { Alert, Image, ScrollView, StyleSheet, TextInput, TouchableOpacity, View } from 'react-native';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Alert, Animated, Image, ScrollView, StyleSheet, TextInput, TouchableOpacity, View } from 'react-native';
 import { AppText, BrandLogo, Card, DoctorCard, EmptyState, FadeInView, PressableScale, PrimaryButton, ScreenHeader } from '../components/UI';
 import { LAB_TESTS, SPECIALTIES } from '../data/mockData';
 import { COLORS, RADIUS, SHADOWS } from '../constants/theme';
@@ -25,30 +25,43 @@ export function HomeScreen({
   const firstName = (profile.name || 'Priya').split(' ')[0];
   const nextDoc = doctors.find((d) => d.name === nextAppointment?.doctorName) || doctors[0];
 
+  // Subtle live heartbeat pulse animation
+  const pulse = useRef(new Animated.Value(1)).current;
+  useEffect(() => {
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulse, { toValue: 1.18, duration: 750, useNativeDriver: true }),
+        Animated.timing(pulse, { toValue: 1, duration: 750, useNativeDriver: true }),
+      ])
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [pulse]);
+
   const quickActions = [
-    { label: 'Lab Test', icon: '🧪', bg: COLORS.skySoft, onPress: onOpenLabTests },
-    { label: 'Medicines', icon: '💊', bg: COLORS.tealSoft, onPress: onOpenRecords },
-    { label: 'Reports', icon: '📋', bg: COLORS.indigoSoft, onPress: onOpenRecords },
-    { label: 'Emergency', icon: '➕', bg: COLORS.coralSoft, onPress: () => Alert.alert('24/7 Emergency', 'Calling ambulance / emergency helpline (Demo: 108).') },
+    { label: 'Lab Test', icon: '🧪', bg: '#E6F7F5', border: '#99F6E4', shadow: '#0D9488', onPress: onOpenLabTests },
+    { label: 'Medicines', icon: '💊', bg: '#E0F2FE', border: '#BAE6FD', shadow: '#0EA5E9', onPress: onOpenRecords },
+    { label: 'Reports', icon: '📋', bg: '#EEF2FF', border: '#C7D2FE', shadow: '#6366F1', onPress: onOpenRecords },
+    { label: 'Emergency', icon: '🚨', bg: '#FFF0EE', border: '#FECACA', shadow: '#E5484D', onPress: () => Alert.alert('24/7 Emergency', 'Calling emergency helpline (Demo: 108).') },
   ];
 
   return (
     <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
-      {/* Top Bar: Logo + Dashboard + Greeting + Bell */}
+      {/* Top Bar */}
       <FadeInView delay={0}>
         <View style={styles.topBar}>
           <View style={styles.brandRow}>
-            <BrandLogo size={36} />
+            <BrandLogo size={40} />
             <View>
-              <AppText style={styles.dashTitle}>Dashboard</AppText>
+              <AppText style={styles.dashTitle}>HealCare</AppText>
               <AppText style={styles.dashGreet}>Good Morning, {firstName} 👋</AppText>
             </View>
           </View>
 
           <View style={styles.topRight}>
-            <TouchableOpacity style={styles.cityChip} onPress={onChangeCity}>
-              <AppText style={styles.cityChipText}>📍 {(profile.city || 'Delhi').split(' ')[0]}</AppText>
-            </TouchableOpacity>
+            <PressableScale style={styles.cityChip} onPress={onChangeCity}>
+              <AppText style={styles.cityChipText}>📍 {(profile.city || 'Delhi').split(' ')[0]} ▾</AppText>
+            </PressableScale>
             <PressableScale style={styles.bellBtn} onPress={onOpenNotifications} accessibilityLabel="Notifications">
               <AppText style={styles.bellGlyph}>🔔</AppText>
               {unreadCount > 0 && (
@@ -61,68 +74,122 @@ export function HomeScreen({
         </View>
       </FadeInView>
 
-      {/* Search Bar */}
+      {/* Elevated Search Bar */}
       <FadeInView delay={40}>
         <PressableScale style={styles.searchBar} onPress={onOpenSearch}>
-          <AppText style={styles.searchPlaceholder}>Search doctors, services...</AppText>
-          <AppText style={styles.searchIcon}>🔍</AppText>
+          <View style={styles.searchIconPill}>
+            <AppText style={styles.searchIcon}>🔍</AppText>
+          </View>
+          <AppText style={styles.searchPlaceholder}>Search doctors, clinics, tests...</AppText>
+          <View style={styles.filterBadge}>
+            <AppText style={styles.filterBadgeTxt}>Filter</AppText>
+          </View>
         </PressableScale>
       </FadeInView>
 
-      {/* Health Overview Section (matching Screen 02) */}
+      {/* Premium Multi-Color Hero Banner Card */}
       <FadeInView delay={80}>
+        <PressableScale style={styles.heroCard} onPress={onOpenSearch}>
+          <View style={styles.heroGlowTeal} />
+          <View style={styles.heroGlowBlue} />
+          <View style={styles.heroGlowCoral} />
+          <View style={styles.heroCopy}>
+            <View style={styles.heroBadge}>
+              <AppText style={styles.heroBadgeTxt}>✦ 24/7 VERIFIED CARE</AppText>
+            </View>
+            <AppText style={styles.heroTitle}>Your Health,{'\n'}Our Priority</AppText>
+            <AppText style={styles.heroSub}>Consult top doctors & book instant slots.</AppText>
+            <View style={styles.heroCta}>
+              <AppText style={styles.heroCtaTxt}>Book Now  →</AppText>
+            </View>
+          </View>
+          <Image source={require('../../assets/hero-doctor.jpg')} style={styles.heroImg} resizeMode="cover" />
+        </PressableScale>
+      </FadeInView>
+
+      {/* Quick Actions (4 Colorful Shadow Tiles) */}
+      <FadeInView delay={120}>
+        <View style={styles.sectionHeader}>
+          <AppText style={styles.sectionTitle}>Quick Services</AppText>
+        </View>
+        <View style={styles.quickRow}>
+          {quickActions.map((qa) => (
+            <PressableScale key={qa.label} style={styles.quickItem} onPress={qa.onPress}>
+              <View style={[styles.quickBox, { backgroundColor: qa.bg, borderColor: qa.border, shadowColor: qa.shadow }]}>
+                <AppText style={styles.quickEmoji}>{qa.icon}</AppText>
+              </View>
+              <AppText style={styles.quickLabel}>{qa.label}</AppText>
+            </PressableScale>
+          ))}
+        </View>
+      </FadeInView>
+
+      {/* Health Overview Section */}
+      <FadeInView delay={160}>
         <View style={styles.sectionHeader}>
           <AppText style={styles.sectionTitle}>Health Overview</AppText>
           <TouchableOpacity onPress={onOpenHealthStatus}>
-            <AppText style={styles.viewAll}>View All</AppText>
+            <AppText style={styles.viewAll}>View All →</AppText>
           </TouchableOpacity>
         </View>
 
         <Card style={styles.heartCard} onPress={onOpenHealthStatus}>
-          <Image source={require('../../assets/cat-cardio.jpg')} style={styles.heartImg} resizeMode="cover" />
+          <Animated.View style={{ transform: [{ scale: pulse }] }}>
+            <Image source={require('../../assets/cat-cardio.jpg')} style={styles.heartImg} resizeMode="cover" />
+          </Animated.View>
           <View style={{ flex: 1, marginLeft: 14 }}>
-            <AppText style={styles.metricLabel}>Heart Rate</AppText>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <AppText style={styles.metricLabel}>Heart Rate</AppText>
+              <Animated.View style={[styles.liveDot, { transform: [{ scale: pulse }] }]} />
+            </View>
             <AppText style={styles.metricValue}>72 <AppText style={styles.metricUnit}>bpm</AppText></AppText>
             <View style={styles.pulseRow}>
               <View style={styles.pulseBar} />
-              <AppText style={styles.pulseStatus}>● Normal Sinus</AppText>
+              <AppText style={styles.pulseStatus}>Normal Sinus</AppText>
             </View>
           </View>
-          <AppText style={styles.cardChevron}>›</AppText>
+          <View style={styles.heartArrowBtn}>
+            <AppText style={{ color: '#FFFFFF', fontWeight: '800', fontSize: 14 }}>›</AppText>
+          </View>
         </Card>
 
         <View style={styles.vitalsRow}>
-          <Card style={[styles.vitalCard, { backgroundColor: COLORS.tealSoft, borderColor: '#CCEBE7' }]} onPress={onOpenHealthStatus}>
+          <Card style={[styles.vitalCard, styles.bpCard]} onPress={onOpenHealthStatus}>
             <View style={styles.vitalTop}>
-              <AppText style={styles.vitalIcon}>💙</AppText>
+              <View style={[styles.vitalIconPill, { backgroundColor: '#FFFFFF' }]}>
+                <AppText style={styles.vitalIcon}>💙</AppText>
+              </View>
               <AppText style={styles.vitalTitle}>Blood Pressure</AppText>
             </View>
-            <AppText style={styles.vitalValue}>120/80</AppText>
+            <AppText style={[styles.vitalValue, { color: '#0369A1' }]}>120/80</AppText>
             <AppText style={styles.vitalUnit}>mmHg · Optimal</AppText>
           </Card>
 
-          <Card style={[styles.vitalCard, { backgroundColor: COLORS.coralSoft, borderColor: '#FCDAD5' }]} onPress={onOpenHealthStatus}>
+          <Card style={[styles.vitalCard, styles.sugarCard]} onPress={onOpenHealthStatus}>
             <View style={styles.vitalTop}>
-              <AppText style={styles.vitalIcon}>🩸</AppText>
+              <View style={[styles.vitalIconPill, { backgroundColor: '#FFFFFF' }]}>
+                <AppText style={styles.vitalIcon}>🩸</AppText>
+              </View>
               <AppText style={styles.vitalTitle}>Blood Sugar</AppText>
             </View>
-            <AppText style={styles.vitalValue}>98</AppText>
+            <AppText style={[styles.vitalValue, { color: '#C2410C' }]}>98</AppText>
             <AppText style={styles.vitalUnit}>mg/dL · Fasting</AppText>
           </Card>
         </View>
       </FadeInView>
 
       {/* Upcoming Appointment */}
-      <FadeInView delay={130}>
+      <FadeInView delay={200}>
         <View style={styles.sectionHeader}>
           <AppText style={styles.sectionTitle}>Upcoming Appointment</AppText>
           <TouchableOpacity onPress={onOpenAppointments}>
-            <AppText style={styles.viewAll}>View All</AppText>
+            <AppText style={styles.viewAll}>All Visits →</AppText>
           </TouchableOpacity>
         </View>
 
         {nextAppointment ? (
           <Card style={styles.upcomingCard} onPress={() => onOpenAppointmentDetail(nextAppointment)}>
+            <View style={styles.upcomingAccent} />
             <Image
               source={nextDoc?.photo || require('../../assets/doctor-priya.jpg')}
               style={styles.upcomingImg}
@@ -133,38 +200,26 @@ export function HomeScreen({
               <AppText style={styles.upcomingSpec}>{nextAppointment.specialty}</AppText>
               <AppText style={styles.upcomingTime}>📅 {nextAppointment.date} · {nextAppointment.time}</AppText>
             </View>
-            <AppText style={styles.cardChevron}>›</AppText>
+            <View style={styles.upcomingBtn}>
+              <AppText style={styles.upcomingBtnTxt}>View</AppText>
+            </View>
           </Card>
         ) : (
           <Card style={styles.upcomingCard} onPress={onOpenSearch}>
-            <View style={{ flex: 1 }}>
+            <View style={styles.upcomingAccent} />
+            <View style={{ flex: 1, marginLeft: 6 }}>
               <AppText style={styles.upcomingDoc}>No upcoming visits</AppText>
               <AppText style={styles.upcomingSpec}>Tap + below to book a specialist</AppText>
             </View>
-            <AppText style={styles.cardChevron}>›</AppText>
+            <View style={styles.upcomingBtn}>
+              <AppText style={styles.upcomingBtnTxt}>Book</AppText>
+            </View>
           </Card>
         )}
       </FadeInView>
 
-      {/* Quick Actions (Lab Test, Medicines, Reports, Emergency) */}
-      <FadeInView delay={170}>
-        <View style={styles.sectionHeader}>
-          <AppText style={styles.sectionTitle}>Quick Actions</AppText>
-        </View>
-        <View style={styles.quickRow}>
-          {quickActions.map((qa) => (
-            <PressableScale key={qa.label} style={styles.quickItem} onPress={qa.onPress}>
-              <View style={[styles.quickBox, { backgroundColor: qa.bg }]}>
-                <AppText style={styles.quickEmoji}>{qa.icon}</AppText>
-              </View>
-              <AppText style={styles.quickLabel}>{qa.label}</AppText>
-            </PressableScale>
-          ))}
-        </View>
-      </FadeInView>
-
-      {/* Popular Doctors */}
-      <FadeInView delay={210}>
+      {/* Top Specialists */}
+      <FadeInView delay={240}>
         <View style={styles.sectionHeader}>
           <AppText style={styles.sectionTitle}>Top Specialists</AppText>
           <TouchableOpacity onPress={onOpenSearch}>
@@ -176,15 +231,31 @@ export function HomeScreen({
         ))}
       </FadeInView>
 
-      {/* AI Health Assistant Shortcut */}
-      <Card style={styles.aiCard} onPress={onOpenAiAssistant}>
-        <View style={styles.aiIcon}><AppText style={{ fontSize: 20 }}>🤖</AppText></View>
-        <View style={{ flex: 1, marginLeft: 12 }}>
-          <AppText style={styles.aiTitle}>AI Health Assistant</AppText>
-          <AppText style={styles.aiSub}>24/7 symptom guidance & specialist finder</AppText>
-        </View>
-        <View style={styles.aiPill}><AppText style={styles.aiPillTxt}>Ask →</AppText></View>
-      </Card>
+      {/* AI Health Assistant Banner */}
+      <FadeInView delay={280}>
+        <PressableScale style={styles.aiCard} onPress={onOpenAiAssistant}>
+          <View style={styles.aiIcon}><AppText style={{ fontSize: 22 }}>🤖</AppText></View>
+          <View style={{ flex: 1, marginLeft: 12 }}>
+            <AppText style={styles.aiTitle}>Ask HealCare AI</AppText>
+            <AppText style={styles.aiSub}>24/7 symptom guidance & specialist finder</AppText>
+          </View>
+          <View style={styles.aiPill}><AppText style={styles.aiPillTxt}>Ask →</AppText></View>
+        </PressableScale>
+      </FadeInView>
+
+      {/* Family Premium Banner */}
+      <FadeInView delay={320}>
+        <PressableScale style={styles.premiumBanner} onPress={onOpenProfile}>
+          <View style={{ flex: 1 }}>
+            <AppText style={styles.premiumTag}>👑 FAMILY PLUS</AppText>
+            <AppText style={styles.premiumTitle}>Care for Your Whole Family</AppText>
+            <AppText style={styles.premiumSub}>Add up to 5 members & shared prescriptions</AppText>
+          </View>
+          <View style={styles.premiumBtn}>
+            <AppText style={styles.premiumBtnTxt}>Explore</AppText>
+          </View>
+        </PressableScale>
+      </FadeInView>
     </ScrollView>
   );
 }
@@ -411,44 +482,86 @@ const styles = StyleSheet.create({
   bellGlyph: { fontSize: 16 },
   bellBadge: { position: 'absolute', top: 4, right: 4, minWidth: 15, height: 15, borderRadius: 8, backgroundColor: COLORS.coral, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3 },
   bellBadgeText: { color: '#FFFFFF', fontSize: 9, fontWeight: '800' },
-  searchBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: COLORS.card, borderRadius: RADIUS.full, borderWidth: 1, borderColor: COLORS.borderLight, paddingHorizontal: 18, height: 48, marginBottom: 18, ...SHADOWS.sm },
-  searchPlaceholder: { fontSize: 13, color: COLORS.textMuted, fontWeight: '500' },
-  searchIcon: { fontSize: 16 },
+  searchBar: { flexDirection: 'row', alignItems: 'center', backgroundColor: COLORS.card, borderRadius: RADIUS.full, borderWidth: 1, borderColor: COLORS.borderLight, paddingHorizontal: 10, height: 52, marginBottom: 16, ...SHADOWS.card },
+  searchIconPill: { width: 34, height: 34, borderRadius: 17, backgroundColor: '#EAF2FF', alignItems: 'center', justifyContent: 'center', marginRight: 10 },
+  searchPlaceholder: { flex: 1, fontSize: 13, color: COLORS.textSecondary, fontWeight: '500' },
+  searchIcon: { fontSize: 15 },
+  filterBadge: { backgroundColor: '#F1F5F9', paddingHorizontal: 12, paddingVertical: 6, borderRadius: RADIUS.full },
+  filterBadgeTxt: { fontSize: 11, fontWeight: '700', color: COLORS.navy },
+  heroCard: {
+    backgroundColor: '#0F2D52',
+    borderRadius: RADIUS.xl,
+    paddingLeft: 18,
+    paddingTop: 18,
+    paddingBottom: 18,
+    paddingRight: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 20,
+    overflow: 'hidden',
+    position: 'relative',
+    ...SHADOWS.lg,
+  },
+  heroGlowTeal: { position: 'absolute', width: 150, height: 150, borderRadius: 75, backgroundColor: '#0D9488', opacity: 0.35, top: -40, left: -20 },
+  heroGlowBlue: { position: 'absolute', width: 160, height: 160, borderRadius: 80, backgroundColor: '#155EEF', opacity: 0.38, bottom: -55, right: 35 },
+  heroGlowCoral: { position: 'absolute', width: 90, height: 90, borderRadius: 45, backgroundColor: '#E93B6B', opacity: 0.28, top: -25, right: -15 },
+  heroCopy: { flex: 1, paddingRight: 8 },
+  heroBadge: { alignSelf: 'flex-start', backgroundColor: 'rgba(255,255,255,0.16)', paddingHorizontal: 9, paddingVertical: 4, borderRadius: RADIUS.full, marginBottom: 8 },
+  heroBadgeTxt: { color: '#99F6E4', fontSize: 9, fontWeight: '800', letterSpacing: 0.8 },
+  heroTitle: { fontSize: 22, fontWeight: '800', color: '#FFFFFF', lineHeight: 27, letterSpacing: -0.5 },
+  heroSub: { fontSize: 11, color: '#CBD5E1', marginTop: 6, lineHeight: 16 },
+  heroCta: { backgroundColor: '#E93B6B', alignSelf: 'flex-start', paddingHorizontal: 16, paddingVertical: 9, borderRadius: RADIUS.full, marginTop: 14, shadowColor: '#E93B6B', shadowOpacity: 0.45, shadowRadius: 12, shadowOffset: { width: 0, height: 5 }, elevation: 6 },
+  heroCtaTxt: { color: '#FFFFFF', fontSize: 12, fontWeight: '800' },
+  heroImg: { width: 110, height: 142, borderRadius: 18, borderWidth: 2, borderColor: 'rgba(255,255,255,0.35)' },
   sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10, marginTop: 4 },
-  sectionTitle: { fontSize: 16, fontWeight: '800', color: COLORS.navy },
-  viewAll: { fontSize: 12, fontWeight: '700', color: COLORS.primary },
-  heartCard: { flexDirection: 'row', alignItems: 'center', padding: 14, marginBottom: 12 },
+  sectionTitle: { fontSize: 16, fontWeight: '800', color: COLORS.navy, letterSpacing: -0.2 },
+  viewAll: { fontSize: 12, fontWeight: '800', color: COLORS.primary },
+  heartCard: { flexDirection: 'row', alignItems: 'center', padding: 14, marginBottom: 12, borderColor: '#FFE4E6', ...SHADOWS.card },
   heartImg: { width: 64, height: 64, borderRadius: 16 },
-  metricLabel: { fontSize: 12, fontWeight: '600', color: COLORS.textSecondary },
-  metricValue: { fontSize: 22, fontWeight: '800', color: COLORS.navy, marginTop: 2 },
+  liveDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#E93B6B' },
+  heartArrowBtn: { width: 32, height: 32, borderRadius: 16, backgroundColor: '#E93B6B', alignItems: 'center', justifyContent: 'center', shadowColor: '#E93B6B', shadowOpacity: 0.35, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 4 },
+  metricLabel: { fontSize: 12, fontWeight: '700', color: COLORS.textSecondary },
+  metricValue: { fontSize: 23, fontWeight: '800', color: COLORS.navy, marginTop: 2 },
   metricUnit: { fontSize: 13, fontWeight: '600', color: COLORS.textSecondary },
   pulseRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 },
-  pulseBar: { width: 38, height: 3, borderRadius: 2, backgroundColor: COLORS.coral },
+  pulseBar: { width: 42, height: 3, borderRadius: 2, backgroundColor: '#E93B6B' },
   pulseStatus: { fontSize: 11, fontWeight: '700', color: COLORS.primary },
   cardChevron: { fontSize: 22, color: COLORS.textMuted, fontWeight: '600' },
-  vitalsRow: { flexDirection: 'row', gap: 12, marginBottom: 18 },
-  vitalCard: { flex: 1, padding: 14 },
-  vitalTop: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8 },
-  vitalIcon: { fontSize: 14 },
+  vitalsRow: { flexDirection: 'row', gap: 12, marginBottom: 20 },
+  vitalCard: { flex: 1, padding: 14, borderWidth: 1.2 },
+  bpCard: { backgroundColor: '#E0F2FE', borderColor: '#BAE6FD', shadowColor: '#0EA5E9' },
+  sugarCard: { backgroundColor: '#FFF7ED', borderColor: '#FED7AA', shadowColor: '#F97316' },
+  vitalTop: { flexDirection: 'row', alignItems: 'center', gap: 7, marginBottom: 8 },
+  vitalIconPill: { width: 26, height: 26, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
+  vitalIcon: { fontSize: 13 },
   vitalTitle: { fontSize: 11, fontWeight: '700', color: COLORS.navy },
-  vitalValue: { fontSize: 19, fontWeight: '800', color: COLORS.navy },
-  vitalUnit: { fontSize: 11, color: COLORS.textSecondary, marginTop: 2 },
-  upcomingCard: { flexDirection: 'row', alignItems: 'center', padding: 13, marginBottom: 18 },
-  upcomingImg: { width: 52, height: 52, borderRadius: 26 },
+  vitalValue: { fontSize: 20, fontWeight: '800' },
+  vitalUnit: { fontSize: 11, color: COLORS.textSecondary, marginTop: 2, fontWeight: '600' },
+  upcomingCard: { flexDirection: 'row', alignItems: 'center', padding: 14, marginBottom: 20, overflow: 'hidden', position: 'relative', ...SHADOWS.card },
+  upcomingAccent: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 4, backgroundColor: COLORS.primary },
+  upcomingImg: { width: 52, height: 52, borderRadius: 26, marginLeft: 4 },
   upcomingDoc: { fontSize: 14, fontWeight: '800', color: COLORS.navy },
   upcomingSpec: { fontSize: 12, color: COLORS.textSecondary, marginTop: 1 },
   upcomingTime: { fontSize: 11, fontWeight: '700', color: COLORS.primary, marginTop: 4 },
+  upcomingBtn: { backgroundColor: COLORS.primary, paddingHorizontal: 14, paddingVertical: 8, borderRadius: RADIUS.full, ...SHADOWS.primary },
+  upcomingBtnTxt: { color: '#FFFFFF', fontSize: 11, fontWeight: '800' },
   quickRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 20, gap: 10 },
   quickItem: { flex: 1, alignItems: 'center' },
-  quickBox: { width: '100%', aspectRatio: 1, borderRadius: RADIUS.lg, alignItems: 'center', justifyContent: 'center', marginBottom: 6, ...SHADOWS.sm },
-  quickEmoji: { fontSize: 22 },
+  quickBox: { width: '100%', aspectRatio: 1, borderRadius: RADIUS.lg, borderWidth: 1.2, alignItems: 'center', justifyContent: 'center', marginBottom: 6, shadowOpacity: 0.16, shadowRadius: 10, shadowOffset: { width: 0, height: 5 }, elevation: 4 },
+  quickEmoji: { fontSize: 23 },
   quickLabel: { fontSize: 11, fontWeight: '700', color: COLORS.navy, textAlign: 'center' },
-  aiCard: { flexDirection: 'row', alignItems: 'center', padding: 14, marginTop: 4, backgroundColor: COLORS.primarySoft, borderColor: '#BCE7E2' },
-  aiIcon: { width: 42, height: 42, borderRadius: 13, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', ...SHADOWS.sm },
-  aiTitle: { fontSize: 14, fontWeight: '800', color: COLORS.navy },
-  aiSub: { fontSize: 11, color: COLORS.textSecondary, marginTop: 2 },
-  aiPill: { backgroundColor: COLORS.primary, paddingHorizontal: 12, paddingVertical: 7, borderRadius: RADIUS.full },
-  aiPillTxt: { color: '#FFFFFF', fontSize: 11, fontWeight: '800' },
+  aiCard: { flexDirection: 'row', alignItems: 'center', padding: 16, marginTop: 6, marginBottom: 14, backgroundColor: '#4F46E5', borderRadius: RADIUS.xl, shadowColor: '#4F46E5', shadowOpacity: 0.32, shadowRadius: 16, shadowOffset: { width: 0, height: 8 }, elevation: 7 },
+  aiIcon: { width: 44, height: 44, borderRadius: 14, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
+  aiTitle: { fontSize: 15, fontWeight: '800', color: '#FFFFFF' },
+  aiSub: { fontSize: 11, color: '#E0E7FF', marginTop: 2 },
+  aiPill: { backgroundColor: '#F59E0B', paddingHorizontal: 14, paddingVertical: 8, borderRadius: RADIUS.full, shadowColor: '#F59E0B', shadowOpacity: 0.4, shadowRadius: 8, elevation: 4 },
+  aiPillTxt: { color: '#172B4D', fontSize: 12, fontWeight: '800' },
+  premiumBanner: { backgroundColor: '#155EEF', borderRadius: RADIUS.xl, padding: 18, flexDirection: 'row', alignItems: 'center', marginBottom: 10, shadowColor: '#155EEF', shadowOpacity: 0.3, shadowRadius: 16, shadowOffset: { width: 0, height: 8 }, elevation: 7 },
+  premiumTag: { color: '#FDE68A', fontSize: 10, fontWeight: '800', letterSpacing: 1 },
+  premiumTitle: { color: '#FFFFFF', fontSize: 16, fontWeight: '800', marginTop: 4 },
+  premiumSub: { color: '#DBEAFE', fontSize: 11, marginTop: 3 },
+  premiumBtn: { backgroundColor: '#FFFFFF', paddingHorizontal: 15, paddingVertical: 9, borderRadius: RADIUS.full },
+  premiumBtnTxt: { color: '#155EEF', fontSize: 12, fontWeight: '800' },
   statusTabs: { flexDirection: 'row', gap: 8, marginBottom: 16 },
   statusTab: { flex: 1, paddingVertical: 9, borderRadius: RADIUS.full, backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border, alignItems: 'center' },
   statusTabActive: { backgroundColor: COLORS.primary, borderColor: COLORS.primary },
