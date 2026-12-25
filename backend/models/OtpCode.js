@@ -9,3 +9,4 @@ const otpCodeSchema = new mongoose.Schema({
 }, { timestamps: true });
 
 export default mongoose.model('OtpCode', otpCodeSchema);
+
