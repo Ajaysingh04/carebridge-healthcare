@@ -1,7 +1,8 @@
 import mongoose from 'mongoose';
 
 const otpCodeSchema = new mongoose.Schema({
-  phone: { type: String, required: true, index: true, trim: true },
+  phone: { type: String, index: true, trim: true },
+  email: { type: String, index: true, lowercase: true, trim: true },
   otpHash: { type: String, required: true },
   attempts: { type: Number, default: 0 },
   resendAfter: { type: Date, required: true },
@@ -9,4 +10,3 @@ const otpCodeSchema = new mongoose.Schema({
 }, { timestamps: true });
 
 export default mongoose.model('OtpCode', otpCodeSchema);
-

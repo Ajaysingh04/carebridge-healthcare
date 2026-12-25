@@ -74,10 +74,13 @@ export function OnboardingScreen({ onDone }) {
 }
 
 export function OtpLoginScreen({ onAuthenticated }) {
+  const [mode, setMode] = useState('email'); // 'email' | 'phone'
+  const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('9876543210');
   const [otpSent, setOtpSent] = useState(false);
   const [otp, setOtp] = useState('');
   const [devHint, setDevHint] = useState('');
+  const [statusNote, setStatusNote] = useState('');
   const [loading, setLoading] = useState(false);
   const [offlineFallback, setOfflineFallback] = useState(false);
   const [cooldown, setCooldown] = useState(0);
@@ -90,13 +93,46 @@ export function OtpLoginScreen({ onAuthenticated }) {
   }, [cooldown]);
 
   const handleSendOtp = async () => {
+    setError('');
+    setStatusNote('');
+    setOfflineFallback(false);
+
+    if (mode === 'email') {
+      const cleanedEmail = email.trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanedEmail)) {
+        setError('Enter a valid email address.');
+        return;
+      }
+      setLoading(true);
+      try {
+        const res = await authService.sendEmailOtp(cleanedEmail);
+        setOtpSent(true);
+        setCooldown(res?.data?.cooldownSeconds || 30);
+        if (res?.data?.emailSent) {
+          setDevHint('');
+          setStatusNote(`OTP sent to ${cleanedEmail}. Check your inbox/spam.`);
+        } else if (res?.data?.devOtp) {
+          setDevHint(`Dev OTP: ${res.data.devOtp}`);
+          setOtp(String(res.data.devOtp));
+        }
+      } catch (err) {
+        if (err?.status === 0 || err?.status === 503) {
+          setOfflineFallback(true);
+          setError('Backend is not reachable right now. Continue in Demo Preview.');
+        } else {
+          setError(err?.message || 'Failed to send Email OTP.');
+        }
+      } finally {
+        setLoading(false);
+      }
+      return;
+    }
+
     const cleaned = phone.replace(/\D/g, '');
     if (!/^[6-9]\d{9}$/.test(cleaned)) {
       setError('Enter a valid 10-digit Indian mobile number starting with 6–9.');
       return;
     }
-    setError('');
-    setOfflineFallback(false);
     setLoading(true);
     try {
       const res = await authService.sendOtp(cleaned);
@@ -121,7 +157,6 @@ export function OtpLoginScreen({ onAuthenticated }) {
   };
 
   const handleVerify = async () => {
-    const cleaned = phone.replace(/\D/g, '');
     if (!/^\d{4,6}$/.test(otp.trim())) {
       setError('Enter the 4-digit OTP.');
       return;
@@ -129,15 +164,30 @@ export function OtpLoginScreen({ onAuthenticated }) {
     setError('');
     setLoading(true);
     try {
-      const res = await authService.verifyOtp(cleaned, otp.trim());
-      const data = res?.data || {};
-      onAuthenticated({
-        phone: cleaned,
-        token: data.token || null,
-        refreshToken: data.refreshToken || null,
-        user: data.user || null,
-        isNewUser: Boolean(data.isNewUser),
-      });
+      if (mode === 'email') {
+        const cleanedEmail = email.trim().toLowerCase();
+        const res = await authService.verifyEmailOtp(cleanedEmail, otp.trim());
+        const data = res?.data || {};
+        onAuthenticated({
+          email: cleanedEmail,
+          phone: data.user?.phone || '',
+          token: data.token || null,
+          refreshToken: data.refreshToken || null,
+          user: data.user || null,
+          isNewUser: Boolean(data.isNewUser),
+        });
+      } else {
+        const cleaned = phone.replace(/\D/g, '');
+        const res = await authService.verifyOtp(cleaned, otp.trim());
+        const data = res?.data || {};
+        onAuthenticated({
+          phone: cleaned,
+          token: data.token || null,
+          refreshToken: data.refreshToken || null,
+          user: data.user || null,
+          isNewUser: Boolean(data.isNewUser),
+        });
+      }
     } catch (err) {
       if (err?.status === 0 || err?.status === 503) {
         setOfflineFallback(true);
@@ -156,23 +206,57 @@ export function OtpLoginScreen({ onAuthenticated }) {
         <View style={styles.authBrand}>
           <BrandLogo size={54} />
           <AppText style={styles.authTitle}>Welcome to HealCare</AppText>
-          <AppText style={styles.authSub}>Sign in with your mobile number to book consultations and access medical records.</AppText>
+          <AppText style={styles.authSub}>Sign in with Email OTP (Nodemailer) or Mobile OTP to access your care dashboard.</AppText>
         </View>
 
         <Card>
-          <AppText style={styles.label}>Mobile Number</AppText>
-          <View style={styles.phoneRow}>
-            <View style={styles.ccBox}><AppText style={styles.ccText}>+91</AppText></View>
-            <TextInput
-              style={styles.inputFlex}
-              keyboardType="phone-pad"
-              maxLength={10}
-              value={phone}
-              onChangeText={setPhone}
-              placeholder="10-digit mobile number"
-              placeholderTextColor={COLORS.textMuted}
-            />
+          <View style={styles.modeSwitch}>
+            {[
+              { key: 'email', label: 'Email OTP' },
+              { key: 'phone', label: 'Mobile OTP' },
+            ].map((tab) => (
+              <TouchableOpacity
+                key={tab.key}
+                onPress={() => { setMode(tab.key); setOtpSent(false); setOtp(''); setError(''); setStatusNote(''); setDevHint(''); }}
+                style={[styles.modeTab, mode === tab.key && styles.modeTabActive]}
+              >
+                <AppText style={[styles.modeTabTxt, mode === tab.key && styles.modeTabTxtActive]}>{tab.label}</AppText>
+              </TouchableOpacity>
+            ))}
           </View>
+
+          {mode === 'email' ? (
+            <>
+              <AppText style={styles.label}>Email Address</AppText>
+              <TextInput
+                style={styles.input}
+                keyboardType="email-address"
+                autoCapitalize="none"
+                value={email}
+                onChangeText={setEmail}
+                placeholder="you@gmail.com"
+                placeholderTextColor={COLORS.textMuted}
+              />
+            </>
+          ) : (
+            <>
+              <AppText style={styles.label}>Mobile Number</AppText>
+              <View style={styles.phoneRow}>
+                <View style={styles.ccBox}><AppText style={styles.ccText}>+91</AppText></View>
+                <TextInput
+                  style={styles.inputFlex}
+                  keyboardType="phone-pad"
+                  maxLength={10}
+                  value={phone}
+                  onChangeText={setPhone}
+                  placeholder="10-digit mobile number"
+                  placeholderTextColor={COLORS.textMuted}
+                />
+              </View>
+            </>
+          )}
+
+          {statusNote ? <AppText style={styles.successText}>{statusNote}</AppText> : null}
 
           {otpSent ? (
             <>
@@ -190,7 +274,7 @@ export function OtpLoginScreen({ onAuthenticated }) {
                 maxLength={6}
                 value={otp}
                 onChangeText={setOtp}
-                placeholder="Enter OTP"
+                placeholder="Enter 4-digit OTP"
                 placeholderTextColor={COLORS.textMuted}
               />
             </>
@@ -206,12 +290,12 @@ export function OtpLoginScreen({ onAuthenticated }) {
             style={{ marginTop: 18 }}
           />
           {otpSent && (
-            <SecondaryButton label="Change number" onPress={() => { setOtpSent(false); setError(''); }} style={{ marginTop: 10 }} />
+            <SecondaryButton label={mode === 'email' ? 'Change email' : 'Change number'} onPress={() => { setOtpSent(false); setError(''); setStatusNote(''); }} style={{ marginTop: 10 }} />
           )}
           {offlineFallback && (
             <SecondaryButton
               label="Continue in Demo Preview"
-              onPress={() => onAuthenticated({ phone: phone.replace(/\D/g, ''), token: null, refreshToken: null, user: null, isNewUser: true })}
+              onPress={() => onAuthenticated({ phone: phone.replace(/\D/g, ''), email: email.trim(), token: null, refreshToken: null, user: null, isNewUser: true })}
               style={{ marginTop: 10 }}
             />
           )}
@@ -303,6 +387,12 @@ const styles = StyleSheet.create({
   inputFlex: { flex: 1, backgroundColor: COLORS.background, borderWidth: 1, borderColor: COLORS.border, borderRadius: RADIUS.md, paddingHorizontal: 14, paddingVertical: 12, fontSize: 14, color: COLORS.navy },
   input: { backgroundColor: COLORS.background, borderWidth: 1, borderColor: COLORS.border, borderRadius: RADIUS.md, paddingHorizontal: 14, paddingVertical: 12, fontSize: 14, color: COLORS.navy },
   twoCol: { flexDirection: 'row', gap: 12 },
+  modeSwitch: { flexDirection: 'row', backgroundColor: COLORS.surfaceMuted, borderRadius: RADIUS.full, padding: 4, marginBottom: 16, gap: 4 },
+  modeTab: { flex: 1, paddingVertical: 9, borderRadius: RADIUS.full, alignItems: 'center' },
+  modeTabActive: { backgroundColor: '#FFFFFF', ...SHADOWS.sm },
+  modeTabTxt: { fontSize: 12, fontWeight: '700', color: COLORS.textSecondary },
+  modeTabTxtActive: { color: COLORS.primary },
+  successText: { color: COLORS.success, fontSize: 12, marginTop: 10, fontWeight: '600' },
   errorText: { color: COLORS.danger, fontSize: 12, marginTop: 10, fontWeight: '600' },
 });
 

@@ -5,6 +5,8 @@ import apiClient from './apiClient';
 export const authService = {
   sendOtp: (phone) => apiClient.post('/auth/send-otp', { phone }),
   verifyOtp: (phone, otp) => apiClient.post('/auth/verify-otp', { phone, otp }),
+  sendEmailOtp: (email) => apiClient.post('/auth/send-email-otp', { email }),
+  verifyEmailOtp: (email, otp) => apiClient.post('/auth/verify-email-otp', { email, otp }),
   firebaseLogin: (idToken) => apiClient.post('/auth/firebase-login', { idToken }),
   loginWithPassword: (email, password) => apiClient.post('/auth/login', { email, password }),
   register: (payload) => apiClient.post('/auth/register', payload),

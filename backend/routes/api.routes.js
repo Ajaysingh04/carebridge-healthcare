@@ -8,7 +8,7 @@ import DoctorProfile from '../models/DoctorProfile.js';
 import OtpCode from '../models/OtpCode.js';
 import Session from '../models/Session.js';
 import User from '../models/User.js';
-import { sendAppointmentEmail } from '../utils/mailer.js';
+import { sendAppointmentEmail, sendOtpEmail } from '../utils/mailer.js';
 import { createSessionToken, hashPassword, hashSessionToken, verifyPassword } from '../utils/security.js';
 
 const router = Router();
@@ -169,6 +169,91 @@ router.post('/auth/verify-otp', asyncRoute(async (req, res) => {
   if (!user) {
     isNewUser = true;
     user = await User.create({ name: 'HealCare Patient', phone, role: 'patient', accountStatus: 'active' });
+  }
+  if (user.accountStatus !== 'active') {
+    throw fail(403, 'ACCOUNT_DISABLED', 'This account is not active');
+  }
+
+  const session = await issueSession(user);
+  res.json({ success: true, data: { isNewUser, user: serializePatient(user), ...session } });
+}));
+
+router.post('/auth/send-email-otp', asyncRoute(async (req, res) => {
+  const email = String(req.body?.email || '').trim().toLowerCase();
+  if (!emailPattern.test(email)) {
+    throw fail(400, 'INVALID_EMAIL', 'Enter a valid email address');
+  }
+
+  const existing = await OtpCode.findOne({ email }).sort({ createdAt: -1 });
+  if (existing && existing.resendAfter > new Date()) {
+    const waitSec = Math.ceil((existing.resendAfter.getTime() - Date.now()) / 1000);
+    throw fail(429, 'OTP_COOLDOWN', `Please wait ${waitSec}s before requesting another OTP`);
+  }
+
+  const otp = String(randomInt(1000, 10000));
+  const now = Date.now();
+  await OtpCode.deleteMany({ email });
+  await OtpCode.create({
+    email,
+    otpHash: hashSessionToken(`${email}:${otp}`),
+    attempts: 0,
+    resendAfter: new Date(now + 30 * 1000),
+    expiresAt: new Date(now + 5 * 60 * 1000),
+  });
+
+  let emailSent = false;
+  let mailError = null;
+  try {
+    const mailRes = await sendOtpEmail({ to: email, otp });
+    emailSent = Boolean(mailRes?.sent);
+    if (!emailSent) mailError = mailRes?.reason || 'SMTP_NOT_CONFIGURED';
+  } catch (err) {
+    mailError = err?.message || 'EMAIL_SEND_FAILED';
+    console.warn(`[EMAIL OTP FALLBACK] ${email} -> ${otp} (${mailError})`);
+  }
+
+  const isProd = process.env.NODE_ENV === 'production';
+  res.json({
+    success: true,
+    data: {
+      email,
+      emailSent,
+      expiresInSeconds: 300,
+      cooldownSeconds: 30,
+      ...(!emailSent && !isProd ? { devOtp: otp, mailNote: mailError } : {}),
+    },
+  });
+}));
+
+router.post('/auth/verify-email-otp', asyncRoute(async (req, res) => {
+  const email = String(req.body?.email || '').trim().toLowerCase();
+  const otp = String(req.body?.otp || '').trim();
+  if (!emailPattern.test(email) || !/^\d{4,6}$/.test(otp)) {
+    throw fail(400, 'INVALID_OTP_INPUT', 'Enter a valid email address and OTP');
+  }
+
+  const record = await OtpCode.findOne({ email }).sort({ createdAt: -1 });
+  if (!record || record.expiresAt <= new Date()) {
+    throw fail(400, 'OTP_EXPIRED', 'OTP has expired. Please request a new one.');
+  }
+  if (record.attempts >= 5) {
+    throw fail(429, 'OTP_ATTEMPTS_EXCEEDED', 'Too many incorrect attempts. Request a new OTP.');
+  }
+
+  const expectedHash = hashSessionToken(`${email}:${otp}`);
+  if (record.otpHash !== expectedHash) {
+    record.attempts += 1;
+    await record.save();
+    throw fail(401, 'INVALID_OTP', 'Incorrect OTP. Please try again.');
+  }
+
+  await OtpCode.deleteMany({ email });
+
+  let user = await User.findOne({ email });
+  let isNewUser = false;
+  if (!user) {
+    isNewUser = true;
+    user = await User.create({ name: email.split('@')[0], email, role: 'patient', accountStatus: 'active' });
   }
   if (user.accountStatus !== 'active') {
     throw fail(403, 'ACCOUNT_DISABLED', 'This account is not active');

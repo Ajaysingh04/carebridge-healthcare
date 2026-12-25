@@ -16,8 +16,29 @@ function getTransporter() {
     port,
     secure: port === 465,
     auth: { user, pass },
+    connectionTimeout: 8000,
+    greetingTimeout: 8000,
+    socketTimeout: 10000,
   });
   return transporter;
+}
+
+export async function sendOtpEmail({ to, otp }) {
+  return sendMail({
+    to,
+    subject: `${otp} is your HealCare Login OTP`,
+    text: `Your HealCare login OTP is ${otp}. It is valid for 5 minutes. Do not share this code with anyone.`,
+    html: `
+      <div style="font-family:Arial,sans-serif;max-width:480px;margin:auto;padding:24px;border:1px solid #e2e8f0;border-radius:14px;background:#ffffff;">
+        <h2 style="color:#0D9488;margin:0 0 8px;">HealCare Login OTP</h2>
+        <p style="color:#475569;font-size:14px;margin:0 0 18px;">Use the verification code below to sign in to your HealCare account:</p>
+        <div style="background:#E6F7F5;color:#0F766E;font-size:32px;font-weight:800;letter-spacing:8px;text-align:center;padding:16px;border-radius:12px;">
+          ${otp}
+        </div>
+        <p style="color:#64748B;font-size:12px;margin:18px 0 0;">This code expires in <b>5 minutes</b>. Never share your OTP with anyone.</p>
+      </div>
+    `,
+  });
 }
 
 export async function sendMail({ to, subject, text, html }) {
@@ -65,3 +86,4 @@ export async function sendSupportTicketEmail({ to, ticketId, category, message }
     `,
   });
 }
+

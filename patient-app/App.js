@@ -283,11 +283,12 @@ export default function App() {
       case 'OtpLogin':
         return (
           <OtpLoginScreen
-            onAuthenticated={async ({ phone, token, refreshToken, user, isNewUser }) => {
+            onAuthenticated={async ({ phone, email, token, refreshToken, user, isNewUser }) => {
               const nextProfile = {
                 ...profile,
                 ...(user || {}),
-                phone,
+                ...(phone ? { phone } : {}),
+                ...(email ? { email } : {}),
               };
               const nextTokens = { token: token || null, refreshToken: refreshToken || null };
               setAuthToken(nextTokens.token);
