@@ -39,10 +39,10 @@ export function HomeScreen({
   }, [pulse]);
 
   const quickActions = [
-    { label: 'Lab Test', icon: '🧪', bg: '#E6F7F5', border: '#99F6E4', shadow: '#0D9488', onPress: onOpenLabTests },
-    { label: 'Medicines', icon: '💊', bg: '#E0F2FE', border: '#BAE6FD', shadow: '#0EA5E9', onPress: onOpenRecords },
-    { label: 'Reports', icon: '📋', bg: '#EEF2FF', border: '#C7D2FE', shadow: '#6366F1', onPress: onOpenRecords },
-    { label: 'Emergency', icon: '🚨', bg: '#FFF0EE', border: '#FECACA', shadow: '#E5484D', onPress: () => Alert.alert('24/7 Emergency', 'Calling emergency helpline (Demo: 108).') },
+    { label: 'Lab Test', sub: 'Home sample', image: require('../../assets/cat-lab.jpg'), bg: '#E6F7F5', border: '#99F6E4', shadow: '#0D9488', onPress: onOpenLabTests },
+    { label: 'Medicines', sub: 'Order Rx', image: require('../../assets/cat-medicines.jpg'), bg: '#E0F2FE', border: '#BAE6FD', shadow: '#0EA5E9', onPress: onOpenRecords },
+    { label: 'Reports', sub: 'Health vault', image: require('../../assets/cat-reports.jpg'), bg: '#EEF2FF', border: '#C7D2FE', shadow: '#6366F1', onPress: onOpenRecords },
+    { label: 'Emergency', sub: '24/7 Helpline', image: require('../../assets/cat-emergency.jpg'), bg: '#FFF0EE', border: '#FECACA', shadow: '#E5484D', onPress: () => Alert.alert('24/7 Emergency', 'Calling emergency helpline (Demo: 108).') },
   ];
 
   return (
@@ -107,18 +107,19 @@ export function HomeScreen({
         </PressableScale>
       </FadeInView>
 
-      {/* Quick Actions (4 Colorful Shadow Tiles) */}
+      {/* Quick Services (Compact 2x2 Grid with Real 3D Images) */}
       <FadeInView delay={120}>
         <View style={styles.sectionHeader}>
           <AppText style={styles.sectionTitle}>Quick Services</AppText>
         </View>
-        <View style={styles.quickRow}>
+        <View style={styles.quickGrid}>
           {quickActions.map((qa) => (
-            <PressableScale key={qa.label} style={styles.quickItem} onPress={qa.onPress}>
-              <View style={[styles.quickBox, { backgroundColor: qa.bg, borderColor: qa.border, shadowColor: qa.shadow }]}>
-                <AppText style={styles.quickEmoji}>{qa.icon}</AppText>
+            <PressableScale key={qa.label} style={[styles.quickCard, { borderColor: qa.border, shadowColor: qa.shadow }]} onPress={qa.onPress}>
+              <Image source={qa.image} style={styles.quickThumb} resizeMode="cover" />
+              <View style={{ flex: 1 }}>
+                <AppText style={styles.quickLabel} numberOfLines={1}>{qa.label}</AppText>
+                <AppText style={styles.quickSub} numberOfLines={1}>{qa.sub}</AppText>
               </View>
-              <AppText style={styles.quickLabel}>{qa.label}</AppText>
             </PressableScale>
           ))}
         </View>
@@ -545,11 +546,11 @@ const styles = StyleSheet.create({
   upcomingTime: { fontSize: 11, fontWeight: '700', color: COLORS.primary, marginTop: 4 },
   upcomingBtn: { backgroundColor: COLORS.primary, paddingHorizontal: 14, paddingVertical: 8, borderRadius: RADIUS.full, ...SHADOWS.primary },
   upcomingBtnTxt: { color: '#FFFFFF', fontSize: 11, fontWeight: '800' },
-  quickRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 20, gap: 10 },
-  quickItem: { flex: 1, alignItems: 'center' },
-  quickBox: { width: '100%', aspectRatio: 1, borderRadius: RADIUS.lg, borderWidth: 1.2, alignItems: 'center', justifyContent: 'center', marginBottom: 6, shadowOpacity: 0.16, shadowRadius: 10, shadowOffset: { width: 0, height: 5 }, elevation: 4 },
-  quickEmoji: { fontSize: 23 },
-  quickLabel: { fontSize: 11, fontWeight: '700', color: COLORS.navy, textAlign: 'center' },
+  quickGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 10, marginBottom: 20 },
+  quickCard: { width: '48.2%', flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: COLORS.card, borderRadius: RADIUS.md, borderWidth: 1.2, padding: 8, shadowOpacity: 0.12, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 3 },
+  quickThumb: { width: 42, height: 42, borderRadius: 11 },
+  quickLabel: { fontSize: 12, fontWeight: '800', color: COLORS.navy },
+  quickSub: { fontSize: 10, color: COLORS.textSecondary, marginTop: 1, fontWeight: '500' },
   aiCard: { flexDirection: 'row', alignItems: 'center', padding: 16, marginTop: 6, marginBottom: 14, backgroundColor: '#4F46E5', borderRadius: RADIUS.xl, shadowColor: '#4F46E5', shadowOpacity: 0.32, shadowRadius: 16, shadowOffset: { width: 0, height: 8 }, elevation: 7 },
   aiIcon: { width: 44, height: 44, borderRadius: 14, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
   aiTitle: { fontSize: 15, fontWeight: '800', color: '#FFFFFF' },
